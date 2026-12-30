@@ -253,6 +253,7 @@ function requireLogin() {
         window.location.href = "login.html";
         throw new Error("Not logged in"); // stops the rest of the page's code
     }
+    useSavers(user);   // cover any missed days if the player has streak savers
     return user;
 }
 // logout: forgets who is playing and goes back to the start page (to switch player)
@@ -285,19 +286,69 @@ function getUnlockedSymbols(user) {
     return symbols.filter(s => s.level <= level);
 }
 
-// how many days in a row the player has solved a puzzle (ending today)
-// getStreak: counts how many days in a row the player has solved a puzzle
-// shuffle: mixes up an array into a random order
+// today: today's date as text, e.g. "2026-12-30" (Ghana time)
+function today() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+// dayBefore: the date one day before, e.g. "2026-12-29"
+function dayBefore(day) {
+    let d = new Date(day);
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+}
+
+// playedDays: every day the player solved a puzzle, plus days covered by a streak saver
+function playedDays(user) {
+    return user.games.map(g => g.date.slice(0, 10)).concat(user.savedDays || []);
+}
+
+// getStreak: how many days in a row the player has played.
+// if they haven't played yet today, the streak from yesterday still counts
 function getStreak(user) {
-    let days = user.games.map(g => g.date.slice(0, 10));
+    let days = playedDays(user);
+    let day = today();
+    if (!days.includes(day)) {
+        day = dayBefore(day);
+    }
     let count = 0;
-    let d = new Date();
-    while (days.includes(d.toISOString().slice(0, 10))) {
+    while (days.includes(day)) {
         count++;
-        d.setDate(d.getDate() - 1);
+        day = dayBefore(day);
     }
     return count;
 }
+
+// useSavers: if the player missed some days and has enough streak savers, they cover those days
+function useSavers(user) {
+    if (user.games.length == 0 || !user.savers) {
+        return;
+    }
+    let days = playedDays(user);
+    let missed = [];
+    let day = dayBefore(today());
+    while (!days.includes(day)) {
+        missed.push(day);
+        if (missed.length > user.savers) {
+            return;   // missed too many days, the streak is lost
+        }
+        day = dayBefore(day);
+    }
+    if (missed.length > 0) {
+        user.savedDays = (user.savedDays || []).concat(missed);
+        user.savers -= missed.length;
+        updateUser(user);
+    }
+}
+
+// formatTime: shows seconds as mm:ss, e.g. 75 becomes "01:15"
+function formatTime(total) {
+    let m = Math.floor(total / 60);
+    let s = total % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+
+// shuffle: mixes up an array into a random order
 
 function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {

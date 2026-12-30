@@ -712,11 +712,13 @@ function celebrate() {
 
 // ---------- sounds ----------
 
-// a short note: freq is the pitch, start and length are in seconds
-function tone(freq, start, length) {
+// a short note: freq is the pitch, start and length are in seconds,
+// type is the sound's shape ("sine" is soft, "triangle" is brighter)
+function tone(freq, start, length, type) {
     let osc = audio.createOscillator();
     let gain = audio.createGain();
     let t = audio.currentTime + start;
+    osc.type = type || "sine";
     osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.2, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + length);
@@ -749,13 +751,18 @@ function playSound(name) {
         audio = new AudioContext();
     }
     if (name == "right") {
-        drum(220, 0);
+        // a bright two-note "ding-ding" going up
+        tone(880, 0, 0.12, "triangle");
+        tone(1319, 0.07, 0.2, "triangle");
     } else if (name == "wrong") {
         drum(90, 0);
         drum(90, 0.12);
     } else if (name == "unit") {
-        drum(220, 0);
-        tone(523, 0.08, 0.25);
+        // a quick rising jingle for a finished row, column or box
+        tone(988, 0, 0.1, "triangle");
+        tone(1319, 0.08, 0.1, "triangle");
+        tone(1568, 0.16, 0.1, "triangle");
+        tone(1976, 0.24, 0.3, "triangle");
     } else if (name == "win") {
         drum(200, 0);
         drum(200, 0.15);
@@ -796,6 +803,7 @@ function gameOver() {
 function saveGame() {
     let user = getCurrentUser();
     let oldLevel = getCurrentLevel(user);
+    let firstToday = !user.games.some(g => g.date.slice(0, 10) == today());
 
     user.games.push({
         level: level,
@@ -810,6 +818,14 @@ function saveGame() {
 
     let text = "Solved in " + formatTime(seconds) + " with " + score + " points.";
     let title = "Ayekoo!";
+
+    // every 7 days in a row earns a streak saver (you can hold 2)
+    let streak = getStreak(user);
+    if (firstToday && streak % 7 == 0 && (user.savers || 0) < 2) {
+        user.savers = (user.savers || 0) + 1;
+        updateUser(user);
+        text += " " + streak + "-day streak! You earned a streak saver: it will cover a day you miss.";
+    }
 
     if (dailyNumber > 0) {
         showEnd("Daily #" + dailyNumber + " solved!", text + " Share your result, then come back tomorrow for a new one.", "Share result", "#");
@@ -857,12 +873,7 @@ function showEnd(title, text, linkText, linkHref) {
 }
 
 // ---------- timer ----------
-
-function formatTime(total) {
-    let m = Math.floor(total / 60);
-    let s = total % 60;
-    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-}
+// (formatTime is in app.js, because the home page uses it too)
 
 function startTimer() {
     clearInterval(timer);

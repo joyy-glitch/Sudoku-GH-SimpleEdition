@@ -2135,3 +2135,32 @@ html.no-images .notes .sym-alt {
     width: 22px;
     background: var(--accent);
 }
+
+/* ---------- best times table on the home page ---------- */
+.times {
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.times th,
+.times td {
+    padding: 8px 4px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.times tr:last-child th,
+.times tr:last-child td {
+    border-bottom: 0;
+}
+
+.times th {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.times td {
+    font-weight: 800;
+}

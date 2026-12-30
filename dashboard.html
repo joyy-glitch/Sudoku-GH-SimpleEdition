@@ -75,6 +75,11 @@
                             <span id="collectHint"></span>
                         </div>
                     </div>
+
+                    <div class="card">
+                        <b style="font-size: 17px">Your best times</b>
+                        <table class="times" id="bestTimes"></table>
+                    </div>
                 </div>
 
                 <div class="home-right">
@@ -118,12 +123,14 @@
         // "welcome" in a random Ghanaian language
         let g = randomGreeting();
         document.getElementById("greeting").textContent = g.word + "! · “Welcome” in " + g.language;
+        // streak chip, with any streak savers the player is holding
         let streak = getStreak(user);
-        if (streak == 0) {
-            document.getElementById("streak").innerHTML = icons.flame + "Solve one today";
-        } else {
-            document.getElementById("streak").innerHTML = icons.flame + streak + "-day streak";
+        let chip = (streak == 0) ? "Solve one today" : streak + "-day streak";
+        if (user.savers > 0) {
+            chip += " · " + user.savers + (user.savers == 1 ? " saver" : " savers");
         }
+        document.getElementById("streak").innerHTML = icons.flame + chip;
+        document.getElementById("streak").title = "Every 7 days in a row earns a streak saver, which covers a day you miss.";
 
         // a different unlocked symbol each day
         let dayNumber = Math.floor(Date.now() / 86400000);
@@ -179,6 +186,23 @@
         document.getElementById("collectBar").innerHTML = bar;
         document.getElementById("collectText").textContent = unlocked.length + " of " + symbols.length + " unlocked";
         document.getElementById("collectHint").textContent = level <= maxLevel ? "Finish level " + level + " for more" : "";
+
+        // best time for each grid size and difficulty
+        let table = "<tr><th></th><th>Easy</th><th>Medium</th><th>Hard</th></tr>";
+        for (let n of [4, 6, 9]) {
+            table += "<tr><th>" + n + "×" + n + "</th>";
+            for (let d of ["easy", "medium", "hard"]) {
+                let best = -1;
+                for (let g of user.games) {
+                    if (g.size == n && g.difficulty == d && (best == -1 || g.time < best)) {
+                        best = g.time;
+                    }
+                }
+                table += "<td>" + (best == -1 ? "-" : formatTime(best)) + "</td>";
+            }
+            table += "</tr>";
+        }
+        document.getElementById("bestTimes").innerHTML = table;
 
         // best score and puzzles solved
         let best = 0;
