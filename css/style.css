@@ -1999,3 +1999,139 @@ html.no-images .notes .sym-alt {
 .culture-title p {
     margin: 4px 0 0;
 }
+
+/* ---------- animations on the board ---------- */
+
+/* a symbol placed correctly pops in */
+.cell.pop .sym {
+    animation: pop 0.3s ease;
+}
+
+@keyframes pop {
+    0% { transform: scale(0.3); }
+    70% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* a wrong symbol shakes */
+.cell.shake {
+    animation: shake 0.35s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+/* a finished row, column or box flashes gold */
+.cell.flash {
+    animation: flash 0.7s ease both;
+}
+
+@keyframes flash {
+    0% { background: var(--cell); }
+    40% { background: rgba(245, 184, 61, 0.55); }
+    100% { background: var(--cell); }
+}
+
+/* a new kente strip slides in */
+.weave .fresh {
+    animation: weaveIn 0.5s ease;
+    transform-origin: left;
+}
+
+@keyframes weaveIn {
+    0% { transform: scaleX(0); }
+    100% { transform: scaleX(1); }
+}
+
+/* the end-of-game pop-up bounces in */
+.overlay.show .modal {
+    animation: popIn 0.35s ease;
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* confetti when a puzzle is solved */
+.confetti {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.confetti span {
+    position: absolute;
+    top: -20px;
+    width: 10px;
+    height: 16px;
+    border-radius: 2px;
+    animation-name: fall;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+}
+
+@keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); }
+}
+
+/* people who turn off animations in their device settings don't get them here either */
+@media (prefers-reduced-motion: reduce) {
+    .cell.pop .sym,
+    .cell.shake,
+    .cell.flash,
+    .weave .fresh,
+    .overlay.show .modal {
+        animation: none;
+    }
+
+    .confetti {
+        display: none;
+    }
+}
+
+/* ---------- "Did you know?" fact in the win pop-up ---------- */
+.fact {
+    display: none;
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--soft);
+    text-align: left;
+}
+
+.fact p {
+    margin: 4px 0 0;
+    font-size: 15px;
+}
+
+/* ---------- first-time tips ---------- */
+.tips-modal h2 {
+    font-size: 30px;
+    margin-top: 8px;
+}
+
+.tip-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.tip-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border);
+    transition: width 0.2s ease;
+}
+
+.tip-dots .on {
+    width: 22px;
+    background: var(--accent);
+}

@@ -105,9 +105,28 @@
             <div class="kente gold"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
             <h2 id="endTitle">Ayekoo!</h2>
             <p class="muted" id="endText"></p>
+            <!-- a random fact, shown after a win -->
+            <div class="fact" id="endFact">
+                <div class="label">Did you know?</div>
+                <p id="endFactText"></p>
+            </div>
             <div class="modal-buttons">
                 <button class="btn btn-outline" id="endAgain">New puzzle</button>
                 <a class="btn btn-primary" id="endLink" href="quiz.html">Take the quiz</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- tips shown the first time a player opens the game -->
+    <div class="overlay" id="tipsOverlay">
+        <div class="card modal tips-modal">
+            <div class="label" id="tipStep"></div>
+            <h2 id="tipTitle"></h2>
+            <p class="muted" id="tipText"></p>
+            <div class="tip-dots" id="tipDots"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-outline press" id="tipSkip">Skip</button>
+                <button class="btn btn-primary press" id="tipNext">Next</button>
             </div>
         </div>
     </div>

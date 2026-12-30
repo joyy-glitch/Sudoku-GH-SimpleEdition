@@ -39,7 +39,33 @@ let dailyNumber = 0;
 let unitsDone = 0;      // how many rows, columns and boxes are finished
 let gained = false;     // true if the last move finished a row, column or box
 let audio = null;
+let lastPlaced = "";    // the square just filled correctly (it pops in)
+let lastWrong = "";     // the square just filled wrongly (it shakes)
+let flashCells = [];    // squares of a row, column or box just finished (they flash gold)
 let soundOn = localStorage.getItem("sound") != "off";
+
+// tips for new players, shown once
+let tips = [
+    { title: "Tap a square", text: "Pick an empty square on the board. Its row, column and box light up so you can see what's already there." },
+    { title: "Then tap a symbol", text: "Choose a symbol from the buttons to place it. Every row, column and box needs each symbol exactly once." },
+    { title: "Learn as you play", text: "Tap any symbol on the board to read what it means. Stuck? Answer a question about a symbol to earn a hint." }
+];
+let tipIndex = 0;
+
+// facts shown after a win
+let facts = [
+    "Adinkra symbols were traditionally printed on cloth with carved calabash stamps and a dark dye made from tree bark.",
+    "Ntonso, a town in the Ashanti Region, is well known for making Adinkra cloth.",
+    "Adinkra cloth was traditionally worn at funerals and other important ceremonies.",
+    "Gye Nyame is one of the most popular Adinkra symbols. You can spot it on buildings, cars and clothes all over Ghana.",
+    "Sankofa is sometimes drawn as a bird looking backwards, carrying an egg in its mouth.",
+    "Ga Samai symbols are a modern set of symbols made to share Ga proverbs and values.",
+    "The Ga people live mainly in the Greater Accra Region. Their big harvest festival is Homowo, which means \"hooting at hunger\".",
+    "Kente cloth is woven by the Asante and Ewe peoples, and its patterns and colours carry meanings.",
+    "The name sudoku comes from Japanese. It is short for a phrase meaning \"the digits must stay single\".",
+    "Puzzles like sudoku appeared in an American puzzle magazine in 1979, long before the game became a worldwide craze in 2005.",
+    "A 9×9 sudoku needs at least 17 starting clues to have only one solution."
+];
 
 // timer
 let seconds = 0;
@@ -74,6 +100,10 @@ let mistakeLimits = { 4: 3, 6: 4, 9: 5 };
 // makeNotes / toggleNote / clearNotes: the small pencil marks inside squares
 // countDoneUnits / drawWeave: count finished rows, columns and boxes and weave the kente strip
 // tone / drum / playSound: simple sounds made in the browser (no sound files needed)
+// findFlashCells: the squares of any row, column or box finished by the last move
+// celebrate: kente-coloured confetti when a puzzle is solved
+// showFact: shows a random "Did you know?" fact in the win pop-up
+// showTip / closeTips: the 3 tips shown the first time a player opens the game
 // startDaily / shareDaily: the daily puzzle (same for everyone) and sharing the result
 // useHint: fills the selected square with the right symbol
 // checkWin: checks if every square is correct, adds bonus points and saves the game
@@ -267,6 +297,20 @@ function drawBoard() {
                 cell.classList.add("picked");
             }
 
+            // animations for the move just made
+            let key = r + "-" + c;
+            if (key == lastPlaced) {
+                cell.classList.add("pop");
+            }
+            if (key == lastWrong) {
+                cell.classList.add("shake");
+            }
+            if (flashCells.includes(key)) {
+                // a ripple: squares further from the move flash a little later
+                cell.classList.add("flash");
+                cell.style.animationDelay = (Math.abs(r - selectedRow) + Math.abs(c - selectedCol)) * 40 + "ms";
+            }
+
             if (grid[r][c] != 0) {
                 let html = symbolHtml(gameSymbols[grid[r][c] - 1]);
                 if (showNumbers) {
@@ -415,14 +459,21 @@ function placeSymbol(n) {
             }
             clearNotes(r, c, n);
             sound = "right";
+            lastPlaced = r + "-" + c;
+            flashCells = findFlashCells(r, c);
         } else {
             mistakes++;
             score = Math.max(0, score - 5);
             sound = "wrong";
+            lastWrong = r + "-" + c;
         }
     }
 
     drawAll();
+    // the animations only play once, so forget the move
+    lastPlaced = "";
+    lastWrong = "";
+    flashCells = [];
     if (sound == "right" && gained) {
         sound = "unit";   // finished a row, column or box
     }
@@ -458,7 +509,11 @@ function useHint() {
     scoredCells.push(r + "-" + c);
     clearNotes(r, c, solution[r][c]);
     hintsUsed++;
+    lastPlaced = r + "-" + c;
+    flashCells = findFlashCells(r, c);
     drawAll();
+    lastPlaced = "";
+    flashCells = [];
     checkWin();
 }
 
@@ -592,14 +647,67 @@ function countDoneUnits() {
 
 function drawWeave() {
     let done = countDoneUnits();
-    gained = done > unitsDone;
+    let before = unitsDone;
+    gained = done > before;
     unitsDone = done;
 
     let html = "";
     for (let i = 0; i < size * 3; i++) {
-        html += (i < done) ? '<span class="k' + (i % 3) + '"></span>' : '<span></span>';
+        if (i < done) {
+            // new strips slide in
+            let fresh = (gained && i >= before) ? " fresh" : "";
+            html += '<span class="k' + (i % 3) + fresh + '"></span>';
+        } else {
+            html += '<span></span>';
+        }
     }
     document.getElementById("weave").innerHTML = html;
+}
+
+// the squares of the row, column and box of (r, c) that are now completely correct
+function findFlashCells(r, c) {
+    let rowDone = true;
+    let colDone = true;
+    let boxDone = true;
+    for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size; j++) {
+            let right = grid[i][j] == solution[i][j];
+            if (i == r && !right) rowDone = false;
+            if (j == c && !right) colDone = false;
+            if (sameBox(i, j, r, c) && !right) boxDone = false;
+        }
+    }
+
+    let cells = [];
+    for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size; j++) {
+            if ((rowDone && i == r) || (colDone && j == c) || (boxDone && sameBox(i, j, r, c))) {
+                cells.push(i + "-" + j);
+            }
+        }
+    }
+    return cells;
+}
+
+// ---------- celebration ----------
+
+// drops pieces of confetti in kente colours over the screen, then removes them
+function celebrate() {
+    let colours = ["#F5B83D", "#1F7A4D", "#C0392B", "#8B5CF6"];
+    let box = document.createElement("div");
+    box.className = "confetti";
+    for (let i = 0; i < 70; i++) {
+        let piece = document.createElement("span");
+        piece.style.left = Math.random() * 100 + "%";
+        piece.style.background = colours[i % colours.length];
+        piece.style.animationDuration = (2 + Math.random() * 2) + "s";
+        piece.style.animationDelay = (Math.random() * 0.8) + "s";
+        box.appendChild(piece);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () {
+        box.remove();
+    }, 5000);
 }
 
 // ---------- sounds ----------
@@ -673,7 +781,9 @@ function checkWin() {
     score += (maxMistakes - mistakes) * 20;
     drawStatus();
     playSound("win");
+    celebrate();
     saveGame();
+    showFact();
 }
 
 function gameOver() {
@@ -730,7 +840,13 @@ function saveGame() {
     showEnd(title, text, "Take the symbol quiz", "quiz.html");
 }
 
+function showFact() {
+    document.getElementById("endFactText").textContent = facts[Math.floor(Math.random() * facts.length)];
+    document.getElementById("endFact").style.display = "block";
+}
+
 function showEnd(title, text, linkText, linkHref) {
+    document.getElementById("endFact").style.display = "none";   // only wins show a fact
     document.getElementById("endTitle").textContent = title;
     document.getElementById("endText").textContent = text;
     let link = document.getElementById("endLink");
@@ -893,6 +1009,47 @@ function setupPage() {
     } else {
         startGame(level, "easy");
     }
+
+    // first time playing: show the tips, and wait to start the timer until they're closed
+    document.getElementById("tipNext").onclick = function () {
+        tipIndex++;
+        if (tipIndex < tips.length) {
+            showTip();
+        } else {
+            closeTips();
+        }
+    };
+    document.getElementById("tipSkip").onclick = closeTips;
+    if (!user.tipsSeen) {
+        clearInterval(timer);
+        tipIndex = 0;
+        showTip();
+        document.getElementById("tipsOverlay").classList.add("show");
+    }
+}
+
+// ---------- tips ----------
+
+function showTip() {
+    let tip = tips[tipIndex];
+    document.getElementById("tipStep").textContent = "Tip " + (tipIndex + 1) + " of " + tips.length;
+    document.getElementById("tipTitle").textContent = tip.title;
+    document.getElementById("tipText").textContent = tip.text;
+    document.getElementById("tipNext").textContent = (tipIndex == tips.length - 1) ? "Let's play" : "Next";
+
+    let dots = "";
+    for (let i = 0; i < tips.length; i++) {
+        dots += (i == tipIndex) ? '<span class="on"></span>' : '<span></span>';
+    }
+    document.getElementById("tipDots").innerHTML = dots;
+}
+
+function closeTips() {
+    document.getElementById("tipsOverlay").classList.remove("show");
+    let user = getCurrentUser();
+    user.tipsSeen = true;   // don't show them again
+    updateUser(user);
+    startTimer();
 }
 
 // ---------- daily puzzle ----------
