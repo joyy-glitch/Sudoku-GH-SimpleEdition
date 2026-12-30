@@ -65,8 +65,8 @@
 
             <div class="form-wrap">
                 <div class="form-box">
-                    <h1>Akwaaba!</h1>
-                    <p class="muted" style="margin: 8px 0 0">What should we call you?</p>
+                    <h1 id="greeting">Akwaaba!</h1>
+                    <p class="muted" style="margin: 8px 0 0"><span id="greetingLanguage">“Welcome” in Twi</span>. What should we call you?</p>
                     <p class="message" id="message"></p>
 
                     <form id="nameForm">
@@ -90,6 +90,11 @@
         if (getCurrentUser() != null) {
             window.location.href = "dashboard.html";
         }
+
+        // "welcome" in a random Ghanaian language
+        let g = randomGreeting();
+        document.getElementById("greeting").textContent = g.word + "!";
+        document.getElementById("greetingLanguage").textContent = "“Welcome” in " + g.language;
 
         // play: remembers who is playing and opens the home page
         function play(username) {

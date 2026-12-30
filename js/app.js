@@ -1,9 +1,9 @@
-// All the Adinkra symbols in the game.
-// level tells us when the symbol unlocks.
-
 // app.js: shared code loaded on every page.
 // Holds the list of symbols, light/dark mode, the menu, saving and loading players
 // from localStorage, and helpers for working out the player's level and streak.
+
+// All the symbols in the game. level tells us when the symbol unlocks.
+// Every 3 levels is a chapter with a new culture: levels 1-3 are Adinkra, levels 4-6 are Ga Samai.
 let symbols = [
     // Adinkra symbols (Akan)
     { name: "Gye Nyame", meaning: "Except God - the supremacy of God", image: "gye_nyame.png", level: 1, culture: "adinkra" },
@@ -18,62 +18,58 @@ let symbols = [
 
     // Ga Samai symbols (Ga). Images go in images/symbols/ga/
     // short is shown instead of the picture if the images can't load (many Ga names start with "A")
-    { name: "Abui", meaning: "Needle - self-control", image: "ga/abui.png", level: 1, culture: "ga", short: "AB" },
-    { name: "Akpokpolonto", meaning: "Tortoise - patience and peace", image: "ga/akpokpolonto.png", level: 1, culture: "ga", short: "AK" },
-    { name: "Ashinɔ", meaning: "Beads - unity and cooperation", image: "ga/ashino.png", level: 1, culture: "ga", short: "SH" },
-    { name: "Atoobi", meaning: "Tiny bird - respect everyone, big or small", image: "ga/atoobi.png", level: 1, culture: "ga", short: "TO" },
-    { name: "Asamankama", meaning: "Thorny plant - be careful of the company you keep", image: "ga/asamankama.png", level: 2, culture: "ga", short: "SA" },
-    { name: "Asrafoi", meaning: "Army - vigilance and unity of purpose", image: "ga/asrafoi.png", level: 2, culture: "ga", short: "SR" },
-    { name: "Atswa", meaning: "Rifle - deal with problems early", image: "ga/atswa.png", level: 3, culture: "ga", short: "TS" },
-    { name: "Abobonua", meaning: "Boastful bird - boasting leads to disappointment", image: "ga/abobonua.png", level: 3, culture: "ga", short: "BO" },
-    { name: "Adashi", meaning: "Gratitude and appreciation", image: "ga/adashi.png", level: 3, culture: "ga", short: "AD" }
+    { name: "Abui", meaning: "Needle - self-control", image: "ga/abui.png", level: 4, culture: "ga", short: "AB" },
+    { name: "Akpokpolonto", meaning: "Tortoise - patience and peace", image: "ga/akpokpolonto.png", level: 4, culture: "ga", short: "AK" },
+    { name: "Ashinɔ", meaning: "Beads - unity and cooperation", image: "ga/ashino.png", level: 4, culture: "ga", short: "SH" },
+    { name: "Atoobi", meaning: "Tiny bird - respect everyone, big or small", image: "ga/atoobi.png", level: 4, culture: "ga", short: "TO" },
+    { name: "Asamankama", meaning: "Thorny plant - be careful of the company you keep", image: "ga/asamankama.png", level: 5, culture: "ga", short: "SA" },
+    { name: "Asrafoi", meaning: "Army - vigilance and unity of purpose", image: "ga/asrafoi.png", level: 5, culture: "ga", short: "SR" },
+    { name: "Atswa", meaning: "Rifle - deal with problems early", image: "ga/atswa.png", level: 6, culture: "ga", short: "TS" },
+    { name: "Abobonua", meaning: "Boastful bird - boasting leads to disappointment", image: "ga/abobonua.png", level: 6, culture: "ga", short: "BO" },
+    { name: "Adashi", meaning: "Gratitude and appreciation", image: "ga/adashi.png", level: 6, culture: "ga", short: "AD" }
 ];
 
-// the cultures the player can choose from
+// the cultures, in the order they unlock
 let cultures = {
-    adinkra: "Adinkra",
-    ga: "Ga Samai"
+    adinkra: { name: "Adinkra", people: "Akan" },
+    ga: { name: "Ga Samai", people: "Ga" }
 };
 
-// grid size for each level
-let gridSizes = { 1: 4, 2: 6, 3: 9 };
-
-// ---------- culture ----------
-
-// getCulture: the culture the player picked (Adinkra if they haven't picked one)
-function getCulture() {
-    let c = localStorage.getItem("culture");
-    if (c == null || cultures[c] == undefined) {
-        return "adinkra";
+// the highest level in the game (6 for now)
+let maxLevel = 0;
+for (let s of symbols) {
+    if (s.level > maxLevel) {
+        maxLevel = s.level;
     }
-    return c;
 }
 
-// cultureSymbols: only the symbols from the chosen culture
-function cultureSymbols() {
-    return symbols.filter(s => s.culture == getCulture());
+// "welcome" in different Ghanaian languages, one is picked at random
+let greetings = [
+    { word: "Akwaaba", language: "Twi" },
+    { word: "Woezɔ", language: "Ewe" },
+    { word: "Barka da zuwa", language: "Hausa" }
+];
+
+// randomGreeting: picks one of the greetings
+function randomGreeting() {
+    return greetings[Math.floor(Math.random() * greetings.length)];
 }
 
-// drawCulturePicker: fills the culture dropdown, if the page has one
-function drawCulturePicker() {
-    let picker = document.getElementById("culturePicker");
-    if (picker == null) {
-        return;
-    }
-    picker.innerHTML = "";
-    for (let c in cultures) {
-        let option = document.createElement("option");
-        option.value = c;
-        option.textContent = cultures[c];
-        if (c == getCulture()) {
-            option.selected = true;
-        }
-        picker.appendChild(option);
-    }
-    picker.onchange = function () {
-        localStorage.setItem("culture", picker.value);
-        window.location.reload();
-    };
+// ---------- levels and chapters ----------
+
+// getGridSize: each chapter goes 4×4, then 6×6, then 9×9
+function getGridSize(level) {
+    return [4, 6, 9][(level - 1) % 3];
+}
+
+// getLevelCulture: which culture a level belongs to
+function getLevelCulture(level) {
+    return symbols.find(s => s.level == level).culture;
+}
+
+// getLevelSymbols: the symbols used in a level (its culture's symbols unlocked so far)
+function getLevelSymbols(level) {
+    return symbols.filter(s => s.culture == getLevelCulture(level) && s.level <= level);
 }
 
 // ---------- daily puzzle ----------
@@ -96,10 +92,10 @@ function getDailyNumber() {
     return Math.floor((Date.now() - Date.UTC(2026, 11, 1)) / 86400000) + 1;
 }
 
-// getDailyGame: the player's result for today's daily puzzle in this culture, or null
+// getDailyGame: the player's result for today's daily puzzle, or null
 function getDailyGame(user) {
     for (let g of user.games) {
-        if (g.daily == getDailyNumber() && (g.culture || "adinkra") == getCulture()) {
+        if (g.daily == getDailyNumber()) {
             return g;
         }
     }
@@ -134,7 +130,7 @@ let testImage = new Image();
 testImage.onerror = function () {
     document.documentElement.classList.add("no-images");
 };
-testImage.src = "images/symbols/" + cultureSymbols()[0].image;
+testImage.src = "images/symbols/" + symbols[0].image;
 
 // returns the html for one symbol picture
 // (the black PNG is used as a mask, so CSS can paint it gold, purple or red)
@@ -205,8 +201,6 @@ function drawNav(active) {
     // on phones the sidebar is hidden, so show the logo at the top of the page
     document.querySelector(".main").insertAdjacentHTML("afterbegin",
         '<a class="logo mobile-logo" href="dashboard.html">Adin<span>Kraze</span></a>');
-
-    drawCulturePicker();
 }
 
 // ---------- saving and loading users ----------
@@ -274,22 +268,21 @@ function logout() {
 // getCurrentLevel: the player's level is one more than the highest level they have finished
 
 function getCurrentLevel(user) {
-    let maxLevel = 0;
+    let highest = 0;
     for (let g of user.games) {
         // games saved before cultures were added have no culture, so they count as Adinkra
-        // daily puzzles don't unlock levels
-        let gameCulture = g.culture || "adinkra";
-        if (!g.daily && gameCulture == getCulture() && g.level > maxLevel) {
-            maxLevel = g.level;
+        // daily puzzles don't unlock levels (mixed puzzles are saved as level 0)
+        if (!g.daily && g.level > highest) {
+            highest = g.level;
         }
     }
-    return maxLevel + 1;
+    return highest + 1;
 }
 // getUnlockedSymbols: the symbols the player can use, based on their level
 
 function getUnlockedSymbols(user) {
     let level = getCurrentLevel(user);
-    return cultureSymbols().filter(s => s.level <= level);
+    return symbols.filter(s => s.level <= level);
 }
 
 // how many days in a row the player has solved a puzzle (ending today)

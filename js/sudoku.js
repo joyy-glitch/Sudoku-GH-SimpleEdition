@@ -691,7 +691,6 @@ function saveGame() {
         level: level,
         size: size,
         difficulty: difficulty,
-        culture: getCulture(),
         daily: dailyNumber,
         score: score,
         time: seconds,
@@ -711,13 +710,21 @@ function saveGame() {
         return;
     }
 
-    if (getCurrentLevel(user) > 3 && oldLevel <= 3) {
-        // finished level 3 for the first time: every symbol is collected
-        title = "Ayekoo, master!";
-        text += " You've mastered all 9 " + cultures[getCulture()] + " symbols! Ready for more? Pick another culture at the top of the page and learn a new set of Ghanaian symbols.";
-    } else if (getCurrentLevel(user) > oldLevel) {
-        // finished level 1 or 2 for the first time
-        text += " New level and symbols unlocked!";
+    let newLevel = getCurrentLevel(user);
+    if (newLevel > oldLevel) {
+        let done = cultures[getLevelCulture(oldLevel)];
+        if (newLevel > maxLevel) {
+            // finished the very last level: every symbol is collected
+            title = "Ayekoo, master!";
+            text += " You've mastered every symbol in the game! New cultures are on the way. Keep your streak alive so you're ready.";
+        } else if (oldLevel % 3 == 0) {
+            // finished the last level of a chapter: the next culture unlocks
+            let next = cultures[getLevelCulture(newLevel)];
+            title = done.people + " chapter complete!";
+            text += " You've mastered all 9 " + done.name + " symbols. The " + next.name + " symbols are now unlocked, and so are Mixed puzzles.";
+        } else {
+            text += " New level and symbols unlocked!";
+        }
         fillLevelSelect();
     }
     showEnd(title, text, "Take the symbol quiz", "quiz.html");
@@ -756,10 +763,16 @@ function startTimer() {
 function startGame(newLevel, newDifficulty) {
     level = newLevel;
     difficulty = newDifficulty;
-    size = gridSizes[level];
+    if (level == 0) {
+        // mixed: 9 random symbols from everything the player has unlocked
+        size = 9;
+        gameSymbols = shuffle(getUnlockedSymbols(getCurrentUser())).slice(0, 9);
+    } else {
+        size = getGridSize(level);
+        gameSymbols = getLevelSymbols(level).slice(0, size);
+    }
     boxRows = (size == 9) ? 3 : 2;
     boxCols = (size == 4) ? 2 : 3;
-    gameSymbols = cultureSymbols().filter(s => s.level <= level).slice(0, size);
 
     finished = false;
     score = 0;
@@ -772,8 +785,9 @@ function startGame(newLevel, newDifficulty) {
     scoredCells = [];
 
     let names = { easy: "Easy", medium: "Medium", hard: "Hard" };
-    document.getElementById("title").textContent = "Level " + level;
-    document.getElementById("subtitle").textContent = cultures[getCulture()] + " · " + size + "×" + size + " · " + names[difficulty];
+    let chapter = (level == 0) ? "All your symbols" : cultures[getLevelCulture(level)].name;
+    document.getElementById("title").textContent = (level == 0) ? "Mixed" : "Level " + level;
+    document.getElementById("subtitle").textContent = chapter + " · " + size + "×" + size + " · " + names[difficulty];
     document.getElementById("endOverlay").classList.remove("show");
 
     makePuzzle();
@@ -798,15 +812,27 @@ function startGame(newLevel, newDifficulty) {
 // only show levels the player has unlocked
 function fillLevelSelect() {
     let user = getCurrentUser();
-    let maxLevel = Math.min(getCurrentLevel(user), 3);
+    let current = getCurrentLevel(user);
     let select = document.getElementById("levelSelect");
     select.innerHTML = "";
 
-    for (let l = 1; l <= maxLevel; l++) {
+    for (let l = 1; l <= Math.min(current, maxLevel); l++) {
         let option = document.createElement("option");
+        let n = getGridSize(l);
         option.value = l;
-        option.textContent = "Level " + l + " (" + gridSizes[l] + "×" + gridSizes[l] + ")";
+        option.textContent = "Level " + l + " · " + cultures[getLevelCulture(l)].name + " (" + n + "×" + n + ")";
         if (l == level) {
+            option.selected = true;
+        }
+        select.appendChild(option);
+    }
+
+    // after the first chapter, mixed puzzles use symbols from every culture unlocked
+    if (current > 3) {
+        let option = document.createElement("option");
+        option.value = 0;
+        option.textContent = "Mixed · all your symbols (9×9)";
+        if (level == 0) {
             option.selected = true;
         }
         select.appendChild(option);
@@ -834,7 +860,7 @@ function setupPage() {
     }
     document.getElementById("bestText").textContent = best;
 
-    level = Math.min(getCurrentLevel(user), 3);
+    level = Math.min(getCurrentLevel(user), maxLevel);
     fillLevelSelect();
 
     document.getElementById("newPuzzleBtn").onclick = newPuzzle;
@@ -871,11 +897,13 @@ function setupPage() {
 
 // ---------- daily puzzle ----------
 
-// everyone gets the same 6×6 puzzle today, because the random numbers use the same seed
+// everyone gets the same 6×6 puzzle today, because the random numbers use the same seed.
+// the culture changes each day (Adinkra one day, Ga Samai the next...)
 function startDaily() {
     dailyNumber = getDailyNumber();
-    seed = dailyNumber * 2 + (getCulture() == "ga" ? 1 : 0);   // a different puzzle for each culture
-    startGame(2, "medium");
+    let chapter = dailyNumber % Object.keys(cultures).length;
+    seed = dailyNumber;
+    startGame(chapter * 3 + 2, "medium");   // the 6×6 level of that chapter
     seed = 0;   // back to normal random numbers
     document.getElementById("title").textContent = "Daily #" + dailyNumber;
 }
@@ -886,7 +914,7 @@ function shareDaily() {
     for (let i = 0; i < maxMistakes; i++) {
         squares += (i < maxMistakes - mistakes) ? "🟨" : "⬛";
     }
-    let text = "AdinKraze Daily #" + dailyNumber + " · " + cultures[getCulture()] + "\n" +
+    let text = "AdinKraze Daily #" + dailyNumber + " · " + cultures[getLevelCulture(level)].name + "\n" +
         squares + "\n" +
         "⏱ " + formatTime(seconds) + " · " + mistakes + " mistakes · " + hintsUsed + " hints\n" +
         window.location.href.split("play.html")[0];

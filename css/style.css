@@ -1908,17 +1908,6 @@ html.no-images .sym-alt {
     }
 }
 
-/* ---------- culture picker (Adinkra, Ga Samai...) ---------- */
-.topbar-right {
-    flex-wrap: wrap;
-}
-
-.culture-pick {
-    width: auto;
-    height: 42px;
-    font-weight: 700;
-}
-
 /* "Or continue as" buttons on the start page */
 .players .btn {
     margin-top: 10px;
@@ -1995,4 +1984,18 @@ html.no-images .notes .sym-alt {
 
 .weave .k2 {
     background: #C0392B;
+}
+
+/* ---------- culture headings on the Symbols page ---------- */
+.culture-title {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+}
+
+.culture-title h2 {
+    font-size: 24px;
+}
+
+.culture-title p {
+    margin: 4px 0 0;
 }

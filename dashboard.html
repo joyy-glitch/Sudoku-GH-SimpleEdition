@@ -20,11 +20,10 @@
 
             <div class="topbar">
                 <div>
-                    <div class="muted" style="font-weight: 700">Akwaaba!</div>
+                    <div class="muted" style="font-weight: 700" id="greeting"></div>
                     <h1 id="welcome"></h1>
                 </div>
                 <div class="topbar-right">
-                    <select id="culturePicker" class="culture-pick" aria-label="Choose culture"></select>
                     <span class="chip flame" id="streak"></span>
                     <button class="icon-btn press" onclick="toggleTheme()" aria-label="Switch light or dark mode">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
@@ -115,6 +114,10 @@
         let unlocked = getUnlockedSymbols(user);
 
         document.getElementById("welcome").textContent = user.name;
+
+        // "welcome" in a random Ghanaian language
+        let g = randomGreeting();
+        document.getElementById("greeting").textContent = g.word + "! · “Welcome” in " + g.language;
         let streak = getStreak(user);
         if (streak == 0) {
             document.getElementById("streak").innerHTML = icons.flame + "Solve one today";
@@ -130,17 +133,21 @@
         document.getElementById("dailyMeaning").textContent = daily.meaning.split(" - ")[0];
 
         // next level card
-        if (level <= 3) {
-            let newCount = cultureSymbols().filter(s => s.level == level).length;
-            document.getElementById("nextTitle").textContent = "Level " + level + " · " + gridSizes[level] + "×" + gridSizes[level];
+        if (level <= maxLevel) {
+            let newCount = symbols.filter(s => s.level == level).length;
+            let n = getGridSize(level);
+            document.getElementById("nextTitle").textContent = "Level " + level + " · " + n + "×" + n;
             if (level == 1) {
                 document.getElementById("nextText").textContent = "Solve your first puzzle";
+            } else if (level % 3 == 1) {
+                // first level of a new chapter
+                document.getElementById("nextText").textContent = "New chapter: the " + cultures[getLevelCulture(level)].name + " symbols";
             } else {
                 document.getElementById("nextText").textContent = newCount + " new symbols to play with";
             }
         } else {
             document.getElementById("nextTitle").textContent = "All unlocked";
-            document.getElementById("nextText").textContent = "Try Hard on the 9×9";
+            document.getElementById("nextText").textContent = "Try Mixed puzzles on Hard";
         }
 
         // quiz card and average
@@ -162,7 +169,7 @@
         // symbols collected bar
         let colours = ["c1", "c2", "c3"];
         let bar = "";
-        for (let i = 0; i < cultureSymbols().length; i++) {
+        for (let i = 0; i < symbols.length; i++) {
             if (i < unlocked.length) {
                 bar += '<div class="' + colours[i % 3] + '"></div>';
             } else {
@@ -170,8 +177,8 @@
             }
         }
         document.getElementById("collectBar").innerHTML = bar;
-        document.getElementById("collectText").textContent = unlocked.length + " of " + cultureSymbols().length + " unlocked";
-        document.getElementById("collectHint").textContent = level < 3 ? "Finish level " + level + " for more" : "";
+        document.getElementById("collectText").textContent = unlocked.length + " of " + symbols.length + " unlocked";
+        document.getElementById("collectHint").textContent = level <= maxLevel ? "Finish level " + level + " for more" : "";
 
         // best score and puzzles solved
         let best = 0;
@@ -193,9 +200,9 @@
         }
 
         // play button
-        let playLevel = Math.min(level, 3);
+        let playLevel = Math.min(level, maxLevel);
         document.getElementById("playTitle").textContent = "Play level " + playLevel;
-        document.getElementById("playSub").textContent = gridSizes[playLevel] + "×" + gridSizes[playLevel] + " grid";
+        document.getElementById("playSub").textContent = cultures[getLevelCulture(playLevel)].name + " · " + getGridSize(playLevel) + "×" + getGridSize(playLevel) + " grid";
     </script>
 </body>
 </html>
