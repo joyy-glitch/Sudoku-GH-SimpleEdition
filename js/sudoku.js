@@ -22,9 +22,24 @@ let showNumbers = false;
 let score = 0;
 let mistakes = 0;
 let maxMistakes = 3;
-let hintsLeft = 1;
+let hintsLeft = 3;     // each hint needs a right answer to a symbol question
+let hintsUsed = 0;
+let hintAnswered = false;
 let moveHistory = [];  // every move, so it can be undone
 let scoredCells = [];  // cells that already gave points, so undo can't be used to farm points
+
+// notes: small symbols you can pencil into a square while you think
+let notes = [];
+let notesMode = false;
+
+// daily puzzle number (0 means a normal puzzle)
+let dailyNumber = 0;
+
+// kente weave and sounds
+let unitsDone = 0;      // how many rows, columns and boxes are finished
+let gained = false;     // true if the last move finished a row, column or box
+let audio = null;
+let soundOn = localStorage.getItem("sound") != "off";
 
 // timer
 let seconds = 0;
@@ -55,7 +70,12 @@ let mistakeLimits = { 4: 3, 6: 4, 9: 5 };
 // drawAll: redraws everything after a change
 // placeSymbol: puts a symbol (or 0 to erase) in the selected square and updates the score and mistakes
 // undoMove: takes back the last move (mistakes still count)
-// useHint: fills the selected square with the right symbol, once per puzzle
+// openHint / answerHint: ask a symbol question; a right answer earns the hint (3 tries per puzzle)
+// makeNotes / toggleNote / clearNotes: the small pencil marks inside squares
+// countDoneUnits / drawWeave: count finished rows, columns and boxes and weave the kente strip
+// tone / drum / playSound: simple sounds made in the browser (no sound files needed)
+// startDaily / shareDaily: the daily puzzle (same for everyone) and sharing the result
+// useHint: fills the selected square with the right symbol
 // checkWin: checks if every square is correct, adds bonus points and saves the game
 // gameOver: ends the game when the player runs out of mistakes
 // saveGame: saves the finished game, checks for new unlocks and shows the right message
@@ -182,6 +202,20 @@ function makePuzzle() {
         }
     }
     grid = copyGrid(puzzle);
+    notes = makeNotes();
+}
+
+// an empty list of notes for every square
+function makeNotes() {
+    let n = [];
+    for (let r = 0; r < size; r++) {
+        let row = [];
+        for (let c = 0; c < size; c++) {
+            row.push([]);
+        }
+        n.push(row);
+    }
+    return n;
 }
 
 // ---------- drawing ----------
@@ -239,6 +273,13 @@ function drawBoard() {
                     html = '<span class="num">' + grid[r][c] + '</span>' + html;
                 }
                 cell.innerHTML = html;
+            } else if (notes[r][c].length > 0) {
+                // small pencil marks, laid out like the boxes (2 or 3 across)
+                let html = '<div class="notes" style="grid-template-columns: repeat(' + boxCols + ', 1fr)">';
+                for (let n = 1; n <= size; n++) {
+                    html += notes[r][c].includes(n) ? symbolHtml(gameSymbols[n - 1]) : '<span></span>';
+                }
+                cell.innerHTML = html + '</div>';
             }
 
             cell.onclick = function () {
@@ -267,6 +308,7 @@ function countPlaced(n) {
 function drawPalette() {
     let palette = document.getElementById("palette");
     palette.innerHTML = "";
+    palette.className = notesMode ? "palette notes-on" : "palette";
 
     for (let n = 1; n <= size; n++) {
         let left = size - countPlaced(n);
@@ -317,12 +359,19 @@ function drawStatus() {
 
     document.getElementById("hintBadge").textContent = hintsLeft;
 
+    let notesBadge = document.getElementById("notesBadge");
+    notesBadge.textContent = notesMode ? "ON" : "OFF";
+    notesBadge.className = notesMode ? "badge" : "badge off";
+
+    document.getElementById("soundBtn").innerHTML = soundOn ? icons.sound : icons.mute;
+
     let numBadge = document.getElementById("numBadge");
     numBadge.textContent = showNumbers ? "ON" : "OFF";
     numBadge.className = showNumbers ? "badge" : "badge off";
 }
 
 function drawAll() {
+    drawWeave();
     drawBoard();
     drawPalette();
     drawInfo();
@@ -335,6 +384,18 @@ function drawAll() {
 function placeSymbol(n) {
     let r = selectedRow;
     let c = selectedCol;
+
+    // in notes mode a symbol only pencils a note in
+    if (notesMode && n != 0) {
+        toggleNote(n);
+        return;
+    }
+    // erasing an empty square clears its notes
+    if (n == 0 && grid[r][c] == 0 && !finished) {
+        notes[r][c] = [];
+        drawAll();
+        return;
+    }
     if (finished || puzzle[r][c] != 0 || grid[r][c] == n) {
         return;
     }
@@ -343,6 +404,7 @@ function placeSymbol(n) {
     moveHistory.push({ r: r, c: c, old: grid[r][c] });
     grid[r][c] = n;
 
+    let sound = "";
     if (n != 0) {
         if (n == solution[r][c]) {
             // points only the first time a square is filled correctly
@@ -351,13 +413,20 @@ function placeSymbol(n) {
                 scoredCells.push(key);
                 score += 10;
             }
+            clearNotes(r, c, n);
+            sound = "right";
         } else {
             mistakes++;
             score = Math.max(0, score - 5);
+            sound = "wrong";
         }
     }
 
     drawAll();
+    if (sound == "right" && gained) {
+        sound = "unit";   // finished a row, column or box
+    }
+    playSound(sound);
 
     if (mistakes >= maxMistakes) {
         gameOver();
@@ -381,15 +450,212 @@ function undoMove() {
 function useHint() {
     let r = selectedRow;
     let c = selectedCol;
-    if (finished || hintsLeft == 0 || puzzle[r][c] != 0 || grid[r][c] == solution[r][c]) {
+    if (finished || puzzle[r][c] != 0 || grid[r][c] == solution[r][c]) {
         return;
     }
     moveHistory.push({ r: r, c: c, old: grid[r][c] });
     grid[r][c] = solution[r][c];
     scoredCells.push(r + "-" + c);
-    hintsLeft--;
+    clearNotes(r, c, solution[r][c]);
+    hintsUsed++;
     drawAll();
     checkWin();
+}
+
+// ask which symbol matches a meaning (from the symbols in this puzzle)
+function openHint() {
+    let r = selectedRow;
+    let c = selectedCol;
+    if (finished || hintsLeft == 0 || puzzle[r][c] != 0 || grid[r][c] == solution[r][c]) {
+        return;
+    }
+    hintAnswered = false;
+
+    let q = gameSymbols[Math.floor(Math.random() * gameSymbols.length)];
+    let options = shuffle(gameSymbols.filter(s => s.name != q.name)).slice(0, 3);
+    options.push(q);
+    shuffle(options);
+
+    document.getElementById("hintQuestion").textContent = "“" + q.meaning + "”";
+    let feedback = document.getElementById("hintFeedback");
+    feedback.className = "feedback";
+    feedback.textContent = "Get it right and the selected square is filled for you.";
+
+    let box = document.getElementById("hintOptions");
+    box.innerHTML = "";
+    for (let opt of options) {
+        let btn = document.createElement("button");
+        btn.className = "option press";
+        btn.innerHTML = symbolHtml(opt) + opt.name;
+        btn.dataset.name = opt.name;
+        btn.onclick = function () {
+            answerHint(btn, opt, q);
+        };
+        box.appendChild(btn);
+    }
+    document.getElementById("hintOverlay").classList.add("show");
+}
+
+function answerHint(btn, opt, q) {
+    if (hintAnswered) {
+        return;
+    }
+    hintAnswered = true;
+    hintsLeft--;   // a try is used up, right or wrong
+
+    let feedback = document.getElementById("hintFeedback");
+    if (opt.name == q.name) {
+        btn.classList.add("right");
+        feedback.className = "feedback good";
+        feedback.textContent = "Correct! Here's your hint.";
+        playSound("right");
+        setTimeout(function () {
+            document.getElementById("hintOverlay").classList.remove("show");
+            useHint();
+        }, 900);
+    } else {
+        btn.classList.add("wrong-answer");
+        feedback.className = "feedback bad";
+        feedback.textContent = "Not quite. That one is " + q.name + ". No hint this time.";
+        for (let b of document.querySelectorAll("#hintOptions .option")) {
+            if (b.dataset.name == q.name) {
+                b.classList.add("right");
+            }
+        }
+        playSound("wrong");
+    }
+    drawStatus();
+}
+
+// ---------- notes ----------
+
+// add or remove note n in the selected square (only in empty squares)
+function toggleNote(n) {
+    let r = selectedRow;
+    let c = selectedCol;
+    if (finished || puzzle[r][c] != 0 || grid[r][c] != 0) {
+        return;
+    }
+    if (notes[r][c].includes(n)) {
+        notes[r][c] = notes[r][c].filter(x => x != n);
+    } else {
+        notes[r][c].push(n);
+    }
+    drawAll();
+}
+
+// when symbol n is placed correctly, clear that square's notes
+// and remove n from the notes in the same row, column and box
+function clearNotes(r, c, n) {
+    notes[r][c] = [];
+    for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size; j++) {
+            if (i == r || j == c || sameBox(i, j, r, c)) {
+                notes[i][j] = notes[i][j].filter(x => x != n);
+            }
+        }
+    }
+}
+
+// ---------- kente weave ----------
+
+// how many rows, columns and boxes are completely correct
+function countDoneUnits() {
+    let count = 0;
+    let boxesAcross = size / boxCols;
+    for (let i = 0; i < size; i++) {
+        let rowDone = true;
+        let colDone = true;
+        let boxDone = true;
+        let boxRow = Math.floor(i / boxesAcross) * boxRows;
+        let boxCol = (i % boxesAcross) * boxCols;
+
+        for (let j = 0; j < size; j++) {
+            if (grid[i][j] != solution[i][j]) {
+                rowDone = false;
+            }
+            if (grid[j][i] != solution[j][i]) {
+                colDone = false;
+            }
+            let r = boxRow + Math.floor(j / boxCols);
+            let c = boxCol + (j % boxCols);
+            if (grid[r][c] != solution[r][c]) {
+                boxDone = false;
+            }
+        }
+        if (rowDone) count++;
+        if (colDone) count++;
+        if (boxDone) count++;
+    }
+    return count;
+}
+
+function drawWeave() {
+    let done = countDoneUnits();
+    gained = done > unitsDone;
+    unitsDone = done;
+
+    let html = "";
+    for (let i = 0; i < size * 3; i++) {
+        html += (i < done) ? '<span class="k' + (i % 3) + '"></span>' : '<span></span>';
+    }
+    document.getElementById("weave").innerHTML = html;
+}
+
+// ---------- sounds ----------
+
+// a short note: freq is the pitch, start and length are in seconds
+function tone(freq, start, length) {
+    let osc = audio.createOscillator();
+    let gain = audio.createGain();
+    let t = audio.currentTime + start;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.2, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + length);
+}
+
+// a drum tap: the pitch drops quickly, like hitting a drum
+function drum(freq, start) {
+    let osc = audio.createOscillator();
+    let gain = audio.createGain();
+    let t = audio.currentTime + start;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq / 3, t + 0.15);
+    gain.gain.setValueAtTime(0.5, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.25);
+}
+
+function playSound(name) {
+    if (!soundOn || name == "") {
+        return;
+    }
+    if (audio == null) {
+        audio = new AudioContext();
+    }
+    if (name == "right") {
+        drum(220, 0);
+    } else if (name == "wrong") {
+        drum(90, 0);
+        drum(90, 0.12);
+    } else if (name == "unit") {
+        drum(220, 0);
+        tone(523, 0.08, 0.25);
+    } else if (name == "win") {
+        drum(200, 0);
+        drum(200, 0.15);
+        drum(260, 0.3);
+        tone(523, 0.45, 0.2);
+        tone(659, 0.6, 0.2);
+        tone(784, 0.75, 0.5);
+    }
 }
 
 function checkWin() {
@@ -406,6 +672,7 @@ function checkWin() {
     // bonus points for every mistake you didn't use
     score += (maxMistakes - mistakes) * 20;
     drawStatus();
+    playSound("win");
     saveGame();
 }
 
@@ -424,6 +691,8 @@ function saveGame() {
         level: level,
         size: size,
         difficulty: difficulty,
+        culture: getCulture(),
+        daily: dailyNumber,
         score: score,
         time: seconds,
         date: new Date().toISOString()
@@ -433,10 +702,19 @@ function saveGame() {
     let text = "Solved in " + formatTime(seconds) + " with " + score + " points.";
     let title = "Ayekoo!";
 
+    if (dailyNumber > 0) {
+        showEnd("Daily #" + dailyNumber + " solved!", text + " Share your result, then come back tomorrow for a new one.", "Share result", "#");
+        document.getElementById("endLink").onclick = function () {
+            shareDaily();
+            return false;
+        };
+        return;
+    }
+
     if (getCurrentLevel(user) > 3 && oldLevel <= 3) {
         // finished level 3 for the first time: every symbol is collected
         title = "Ayekoo, master!";
-        text += " You've mastered all 9 Adinkra symbols! But the story isn't over: new symbols and a bigger challenge are on the way. Keep your streak alive so you're ready.";
+        text += " You've mastered all 9 " + cultures[getCulture()] + " symbols! Ready for more? Pick another culture at the top of the page and learn a new set of Ghanaian symbols.";
     } else if (getCurrentLevel(user) > oldLevel) {
         // finished level 1 or 2 for the first time
         text += " New level and symbols unlocked!";
@@ -451,6 +729,7 @@ function showEnd(title, text, linkText, linkHref) {
     let link = document.getElementById("endLink");
     link.textContent = linkText;
     link.href = linkHref;
+    link.onclick = null;
     document.getElementById("endOverlay").classList.add("show");
 }
 
@@ -480,22 +759,25 @@ function startGame(newLevel, newDifficulty) {
     size = gridSizes[level];
     boxRows = (size == 9) ? 3 : 2;
     boxCols = (size == 4) ? 2 : 3;
-    gameSymbols = symbols.filter(s => s.level <= level).slice(0, size);
+    gameSymbols = cultureSymbols().filter(s => s.level <= level).slice(0, size);
 
     finished = false;
     score = 0;
     mistakes = 0;
     maxMistakes = mistakeLimits[size];
-    hintsLeft = 1;
+    hintsLeft = 3;
+    hintsUsed = 0;
+    notesMode = false;
     moveHistory = [];
     scoredCells = [];
 
     let names = { easy: "Easy", medium: "Medium", hard: "Hard" };
     document.getElementById("title").textContent = "Level " + level;
-    document.getElementById("subtitle").textContent = size + "×" + size + " · " + names[difficulty];
+    document.getElementById("subtitle").textContent = cultures[getCulture()] + " · " + size + "×" + size + " · " + names[difficulty];
     document.getElementById("endOverlay").classList.remove("show");
 
     makePuzzle();
+    unitsDone = countDoneUnits();   // so squares filled at the start don't play a sound
 
     // start on the first empty square
     selectedRow = 0;
@@ -532,6 +814,7 @@ function fillLevelSelect() {
 }
 
 function newPuzzle() {
+    dailyNumber = 0;
     let chosenLevel = Number(document.getElementById("levelSelect").value);
     let chosenDifficulty = document.getElementById("difficultySelect").value;
     startGame(chosenLevel, chosenDifficulty);
@@ -560,11 +843,60 @@ function setupPage() {
     document.getElementById("eraseBtn").onclick = function () {
         placeSymbol(0);
     };
-    document.getElementById("hintBtn").onclick = useHint;
+    document.getElementById("hintBtn").onclick = openHint;
+    document.getElementById("hintClose").onclick = function () {
+        document.getElementById("hintOverlay").classList.remove("show");
+    };
+    document.getElementById("notesBtn").onclick = function () {
+        notesMode = !notesMode;
+        drawAll();
+    };
+    document.getElementById("soundBtn").onclick = function () {
+        soundOn = !soundOn;
+        localStorage.setItem("sound", soundOn ? "on" : "off");
+        drawStatus();
+    };
     document.getElementById("numbersBtn").onclick = function () {
         showNumbers = !showNumbers;
         drawAll();
     };
 
-    startGame(level, "easy");
+    // play.html?daily=1 opens today's daily puzzle
+    if (window.location.search.includes("daily")) {
+        startDaily();
+    } else {
+        startGame(level, "easy");
+    }
+}
+
+// ---------- daily puzzle ----------
+
+// everyone gets the same 6×6 puzzle today, because the random numbers use the same seed
+function startDaily() {
+    dailyNumber = getDailyNumber();
+    seed = dailyNumber * 2 + (getCulture() == "ga" ? 1 : 0);   // a different puzzle for each culture
+    startGame(2, "medium");
+    seed = 0;   // back to normal random numbers
+    document.getElementById("title").textContent = "Daily #" + dailyNumber;
+}
+
+// shareDaily: copies (or shares on phones) a short result, like Wordle
+function shareDaily() {
+    let squares = "";
+    for (let i = 0; i < maxMistakes; i++) {
+        squares += (i < maxMistakes - mistakes) ? "🟨" : "⬛";
+    }
+    let text = "AdinKraze Daily #" + dailyNumber + " · " + cultures[getCulture()] + "\n" +
+        squares + "\n" +
+        "⏱ " + formatTime(seconds) + " · " + mistakes + " mistakes · " + hintsUsed + " hints\n" +
+        window.location.href.split("play.html")[0];
+
+    if (navigator.share) {
+        navigator.share({ text: text });
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+        document.getElementById("endLink").textContent = "Copied!";
+    } else {
+        prompt("Copy your result:", text);
+    }
 }

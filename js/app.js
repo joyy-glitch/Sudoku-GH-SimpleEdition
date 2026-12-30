@@ -5,19 +5,106 @@
 // Holds the list of symbols, light/dark mode, the menu, saving and loading players
 // from localStorage, and helpers for working out the player's level and streak.
 let symbols = [
-    { name: "Gye Nyame", meaning: "Except God - the supremacy of God", image: "gye_nyame.png", level: 1 },
-    { name: "Sankofa", meaning: "Go back and get it - learning from the past", image: "sankofa.png", level: 1 },
-    { name: "Dwennimmen", meaning: "Ram's horns - humility and strength", image: "dwennimmen.png", level: 1 },
-    { name: "Akoma", meaning: "The heart - patience and tolerance", image: "akoma.png", level: 1 },
-    { name: "Adinkrahene", meaning: "Chief of Adinkra symbols - greatness and leadership", image: "adinkrahene.png", level: 2 },
-    { name: "Eban", meaning: "Fence - love, safety and security", image: "eban.png", level: 2 },
-    { name: "Nkyinkyim", meaning: "Twisting - initiative, dynamism and versatility", image: "nkyinkyim.png", level: 3 },
-    { name: "Mate Masie", meaning: "What I hear, I keep - wisdom and knowledge", image: "mate_masie.png", level: 3 },
-    { name: "Bese Saka", meaning: "Sack of cola nuts - abundance and togetherness", image: "bese_saka.png", level: 3 }
+    // Adinkra symbols (Akan)
+    { name: "Gye Nyame", meaning: "Except God - the supremacy of God", image: "gye_nyame.png", level: 1, culture: "adinkra" },
+    { name: "Sankofa", meaning: "Go back and get it - learning from the past", image: "sankofa.png", level: 1, culture: "adinkra" },
+    { name: "Dwennimmen", meaning: "Ram's horns - humility and strength", image: "dwennimmen.png", level: 1, culture: "adinkra" },
+    { name: "Akoma", meaning: "The heart - patience and tolerance", image: "akoma.png", level: 1, culture: "adinkra" },
+    { name: "Adinkrahene", meaning: "Chief of Adinkra symbols - greatness and leadership", image: "adinkrahene.png", level: 2, culture: "adinkra" },
+    { name: "Eban", meaning: "Fence - love, safety and security", image: "eban.png", level: 2, culture: "adinkra" },
+    { name: "Nkyinkyim", meaning: "Twisting - initiative, dynamism and versatility", image: "nkyinkyim.png", level: 3, culture: "adinkra" },
+    { name: "Mate Masie", meaning: "What I hear, I keep - wisdom and knowledge", image: "mate_masie.png", level: 3, culture: "adinkra" },
+    { name: "Bese Saka", meaning: "Sack of cola nuts - abundance and togetherness", image: "bese_saka.png", level: 3, culture: "adinkra" },
+
+    // Ga Samai symbols (Ga). Images go in images/symbols/ga/
+    // short is shown instead of the picture if the images can't load (many Ga names start with "A")
+    { name: "Abui", meaning: "Needle - self-control", image: "ga/abui.png", level: 1, culture: "ga", short: "AB" },
+    { name: "Akpokpolonto", meaning: "Tortoise - patience and peace", image: "ga/akpokpolonto.png", level: 1, culture: "ga", short: "AK" },
+    { name: "Ashinɔ", meaning: "Beads - unity and cooperation", image: "ga/ashino.png", level: 1, culture: "ga", short: "SH" },
+    { name: "Atoobi", meaning: "Tiny bird - respect everyone, big or small", image: "ga/atoobi.png", level: 1, culture: "ga", short: "TO" },
+    { name: "Asamankama", meaning: "Thorny plant - be careful of the company you keep", image: "ga/asamankama.png", level: 2, culture: "ga", short: "SA" },
+    { name: "Asrafoi", meaning: "Army - vigilance and unity of purpose", image: "ga/asrafoi.png", level: 2, culture: "ga", short: "SR" },
+    { name: "Atswa", meaning: "Rifle - deal with problems early", image: "ga/atswa.png", level: 3, culture: "ga", short: "TS" },
+    { name: "Abobonua", meaning: "Boastful bird - boasting leads to disappointment", image: "ga/abobonua.png", level: 3, culture: "ga", short: "BO" },
+    { name: "Adashi", meaning: "Gratitude and appreciation", image: "ga/adashi.png", level: 3, culture: "ga", short: "AD" }
 ];
+
+// the cultures the player can choose from
+let cultures = {
+    adinkra: "Adinkra",
+    ga: "Ga Samai"
+};
 
 // grid size for each level
 let gridSizes = { 1: 4, 2: 6, 3: 9 };
+
+// ---------- culture ----------
+
+// getCulture: the culture the player picked (Adinkra if they haven't picked one)
+function getCulture() {
+    let c = localStorage.getItem("culture");
+    if (c == null || cultures[c] == undefined) {
+        return "adinkra";
+    }
+    return c;
+}
+
+// cultureSymbols: only the symbols from the chosen culture
+function cultureSymbols() {
+    return symbols.filter(s => s.culture == getCulture());
+}
+
+// drawCulturePicker: fills the culture dropdown, if the page has one
+function drawCulturePicker() {
+    let picker = document.getElementById("culturePicker");
+    if (picker == null) {
+        return;
+    }
+    picker.innerHTML = "";
+    for (let c in cultures) {
+        let option = document.createElement("option");
+        option.value = c;
+        option.textContent = cultures[c];
+        if (c == getCulture()) {
+            option.selected = true;
+        }
+        picker.appendChild(option);
+    }
+    picker.onchange = function () {
+        localStorage.setItem("culture", picker.value);
+        window.location.reload();
+    };
+}
+
+// ---------- daily puzzle ----------
+
+// seed 0 means normal random numbers. The daily puzzle sets a seed,
+// so the "random" numbers come out the same for everyone and they all get the same puzzle.
+let seed = 0;
+
+// random: a number from 0 to 1, like Math.random()
+function random() {
+    if (seed == 0) {
+        return Math.random();
+    }
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+}
+
+// getDailyNumber: today's daily puzzle number (Daily #1 was 1 December 2026, Ghana time)
+function getDailyNumber() {
+    return Math.floor((Date.now() - Date.UTC(2026, 11, 1)) / 86400000) + 1;
+}
+
+// getDailyGame: the player's result for today's daily puzzle in this culture, or null
+function getDailyGame(user) {
+    for (let g of user.games) {
+        if (g.daily == getDailyNumber() && (g.culture || "adinkra") == getCulture()) {
+            return g;
+        }
+    }
+    return null;
+}
 
 // ---------- light and dark mode ----------
 
@@ -47,7 +134,7 @@ let testImage = new Image();
 testImage.onerror = function () {
     document.documentElement.classList.add("no-images");
 };
-testImage.src = "images/symbols/" + symbols[0].image;
+testImage.src = "images/symbols/" + cultureSymbols()[0].image;
 
 // returns the html for one symbol picture
 // (the black PNG is used as a mask, so CSS can paint it gold, purple or red)
@@ -58,7 +145,7 @@ function symbolHtml(s) {
     let url = "url(images/symbols/" + s.image + ")";
     return '<span class="sym" title="' + s.name + '">' +
         '<span class="sym-img" style="-webkit-mask-image: ' + url + '; mask-image: ' + url + '"></span>' +
-        '<span class="sym-alt">' + s.name.slice(0, 2) + '</span></span>';
+        '<span class="sym-alt">' + (s.short || s.name.slice(0, 2)) + '</span></span>';
 }
 
 // ---------- icons ----------
@@ -76,6 +163,9 @@ let icons = {
     flame: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4.5 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.8-4.3 2.4-6 1.2 1.8 2.4 2.4 3.6 2.4C10.8 6.4 12 4.6 12 2z"/></svg>',
     undo: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
     erase: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M16.5 3.5l4 4L10 18H6l-2-2 12.5-12.5z"/></svg>',
+    notes: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',
+    sound: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    mute: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
     numbers: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg>'
 };
 
@@ -106,7 +196,7 @@ function drawNav(active) {
 
     side += '<div class="side-bottom">' +
         '<a class="nav-link" href="#" onclick="toggleTheme(); return false;">' + icons.moon + 'Light / dark</a>' +
-        '<a class="nav-link" href="#" onclick="logout(); return false;">' + icons.logout + 'Log out</a>' +
+        '<a class="nav-link" href="#" onclick="logout(); return false;">' + icons.logout + 'Switch player</a>' +
         '</div>';
 
     document.getElementById("sidebar").innerHTML = side;
@@ -115,6 +205,8 @@ function drawNav(active) {
     // on phones the sidebar is hidden, so show the logo at the top of the page
     document.querySelector(".main").insertAdjacentHTML("afterbegin",
         '<a class="logo mobile-logo" href="dashboard.html">Adin<span>Kraze</span></a>');
+
+    drawCulturePicker();
 }
 
 // ---------- saving and loading users ----------
@@ -169,7 +261,7 @@ function requireLogin() {
     }
     return user;
 }
-// logout: forgets who is logged in and goes back to the login page
+// logout: forgets who is playing and goes back to the start page (to switch player)
 
 function logout() {
     localStorage.removeItem("currentUser");
@@ -184,7 +276,10 @@ function logout() {
 function getCurrentLevel(user) {
     let maxLevel = 0;
     for (let g of user.games) {
-        if (g.level > maxLevel) {
+        // games saved before cultures were added have no culture, so they count as Adinkra
+        // daily puzzles don't unlock levels
+        let gameCulture = g.culture || "adinkra";
+        if (!g.daily && gameCulture == getCulture() && g.level > maxLevel) {
             maxLevel = g.level;
         }
     }
@@ -194,7 +289,7 @@ function getCurrentLevel(user) {
 
 function getUnlockedSymbols(user) {
     let level = getCurrentLevel(user);
-    return symbols.filter(s => s.level <= level);
+    return cultureSymbols().filter(s => s.level <= level);
 }
 
 // how many days in a row the player has solved a puzzle (ending today)
@@ -213,7 +308,7 @@ function getStreak(user) {
 
 function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
-        let j = Math.floor(Math.random() * (i + 1));
+        let j = Math.floor(random() * (i + 1));
         let temp = arr[i];
         arr[i] = arr[j];
         arr[j] = temp;

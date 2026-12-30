@@ -865,7 +865,7 @@ html.no-images .sym-alt {
 
 .tools {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
     padding: 10px;
 }
@@ -1906,4 +1906,93 @@ html.no-images .sym-alt {
         transform: translateY(-420px) rotate(35deg);
         opacity: 0;
     }
+}
+
+/* ---------- culture picker (Adinkra, Ga Samai...) ---------- */
+.topbar-right {
+    flex-wrap: wrap;
+}
+
+.culture-pick {
+    width: auto;
+    height: 42px;
+    font-weight: 700;
+}
+
+/* "Or continue as" buttons on the start page */
+.players .btn {
+    margin-top: 10px;
+    height: 46px;
+}
+
+/* ---------- daily puzzle button ---------- */
+.btn-gold {
+    background: #F5B83D;
+    color: #2A1405;
+    box-shadow: 0 12px 30px rgba(245, 184, 61, 0.3);
+}
+
+/* ---------- hint question pop-up ---------- */
+.hint-modal {
+    text-align: left;
+}
+
+.hint-modal h2 {
+    font-size: 22px;
+    margin: 8px 0 16px;
+}
+
+.hint-modal .option {
+    height: 110px;
+}
+
+/* ---------- notes (pencil marks) ---------- */
+.notes {
+    position: absolute;
+    inset: 4%;
+    display: grid;
+    grid-auto-rows: 1fr;
+    align-items: center;
+    justify-items: center;
+}
+
+.cell .notes .sym {
+    width: 80%;
+    height: 80%;
+    color: var(--muted);
+}
+
+html.no-images .notes .sym-alt {
+    font-size: 8px;
+}
+
+/* symbol buttons get a dashed border while notes are on */
+.notes-on .key {
+    border: 2px dashed var(--accent);
+}
+
+/* ---------- kente weave above the board ---------- */
+.weave {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+}
+
+.weave span {
+    flex: 1;
+    border-radius: 3px;
+    background: var(--border);
+    transition: background-color 0.4s ease;
+}
+
+.weave .k0 {
+    background: #F5B83D;
+}
+
+.weave .k1 {
+    background: #1F7A4D;
+}
+
+.weave .k2 {
+    background: #C0392B;
 }

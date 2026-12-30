@@ -24,6 +24,7 @@
                     <h1 id="welcome"></h1>
                 </div>
                 <div class="topbar-right">
+                    <select id="culturePicker" class="culture-pick" aria-label="Choose culture"></select>
                     <span class="chip flame" id="streak"></span>
                     <button class="icon-btn press" onclick="toggleTheme()" aria-label="Switch light or dark mode">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
@@ -94,6 +95,10 @@
                         <span id="playTitle">Play</span>
                         <small id="playSub"></small>
                     </a>
+                    <a class="btn btn-gold btn-big press" href="play.html?daily=1">
+                        <span id="dailyTitle">Daily puzzle</span>
+                        <small id="dailySub"></small>
+                    </a>
                     <a class="btn btn-outline btn-big press" href="quiz.html">Take the quiz</a>
                 </div>
             </div>
@@ -126,7 +131,7 @@
 
         // next level card
         if (level <= 3) {
-            let newCount = symbols.filter(s => s.level == level).length;
+            let newCount = cultureSymbols().filter(s => s.level == level).length;
             document.getElementById("nextTitle").textContent = "Level " + level + " · " + gridSizes[level] + "×" + gridSizes[level];
             if (level == 1) {
                 document.getElementById("nextText").textContent = "Solve your first puzzle";
@@ -157,7 +162,7 @@
         // symbols collected bar
         let colours = ["c1", "c2", "c3"];
         let bar = "";
-        for (let i = 0; i < symbols.length; i++) {
+        for (let i = 0; i < cultureSymbols().length; i++) {
             if (i < unlocked.length) {
                 bar += '<div class="' + colours[i % 3] + '"></div>';
             } else {
@@ -165,7 +170,7 @@
             }
         }
         document.getElementById("collectBar").innerHTML = bar;
-        document.getElementById("collectText").textContent = unlocked.length + " of " + symbols.length + " unlocked";
+        document.getElementById("collectText").textContent = unlocked.length + " of " + cultureSymbols().length + " unlocked";
         document.getElementById("collectHint").textContent = level < 3 ? "Finish level " + level + " for more" : "";
 
         // best score and puzzles solved
@@ -177,6 +182,15 @@
         }
         document.getElementById("bestScore").textContent = best;
         document.getElementById("solvedCount").textContent = user.games.length;
+
+        // daily puzzle button
+        let dailyGame = getDailyGame(user);
+        document.getElementById("dailyTitle").textContent = "Daily puzzle #" + getDailyNumber();
+        if (dailyGame == null) {
+            document.getElementById("dailySub").textContent = "Same puzzle for everyone today";
+        } else {
+            document.getElementById("dailySub").textContent = "Done today ✓ · " + dailyGame.score + " points";
+        }
 
         // play button
         let playLevel = Math.min(level, 3);

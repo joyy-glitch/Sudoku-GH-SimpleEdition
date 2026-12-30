@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-<!-- Log in page: same half-and-half layout as sign up.
-     Compares the username and password with the saved players and opens the home page if they match. -->
+<!-- Start page: the player just types their name (no password).
+     Progress is saved on this device. Players who already played here can tap their name to continue. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Log In - AdinKraze</title>
+    <title>Start - AdinKraze</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700;800&display=swap"
@@ -40,14 +40,14 @@
             <span class="floater f12"><span></span></span>
 
             <!-- headline and short description -->
-            <h2>Play sudoku.<br><span>Learn Adinkra.</span></h2>
+            <h2>Play sudoku.<br><span>Learn Ghana's symbols.</span></h2>
             <p>Every square is a symbol with a story. Solve puzzles, collect symbols and learn what they mean.</p>
 
             <!-- quick facts about the game -->
             <div class="pills">
-                <span>9 symbols to collect</span>
+                <span>Adinkra and Ga Samai symbols</span>
                 <span>3 levels · 4×4 to 9×9</span>
-                <span>Quizzes after every puzzle</span>
+                <span>A new daily puzzle</span>
             </div>
         </section>
 
@@ -65,46 +65,81 @@
 
             <div class="form-wrap">
                 <div class="form-box">
-                    <h1>Welcome back</h1>
-                    <p class="muted" style="margin: 8px 0 0">Log in to keep playing.</p>
+                    <h1>Akwaaba!</h1>
+                    <p class="muted" style="margin: 8px 0 0">What should we call you?</p>
                     <p class="message" id="message"></p>
 
-                    <form id="loginForm">
-                        <label for="username">Username</label>
-                        <input type="text" id="username">
+                    <form id="nameForm">
+                        <label for="name">Your name</label>
+                        <input type="text" id="name" maxlength="20" placeholder="e.g. Kofi">
 
-                        <label for="password">Password</label>
-                        <input type="password" id="password">
-
-                        <button type="submit" class="btn btn-primary press">Log in</button>
+                        <button type="submit" class="btn btn-primary press">Start playing</button>
                     </form>
 
-                    <p class="switch">New here? <a href="register.html">Create an account</a></p>
+                    <!-- players who have played on this device before -->
+                    <div class="players" id="players"></div>
+
+                    <p class="switch">No password needed. Your progress is saved on this device.</p>
                 </div>
             </div>
         </section>
     </div>
 
-
     <script>
+        // if someone is already playing, go straight in
+        if (getCurrentUser() != null) {
+            window.location.href = "dashboard.html";
+        }
 
+        // play: remembers who is playing and opens the home page
+        function play(username) {
+            localStorage.setItem("currentUser", username);
+            window.location.href = "dashboard.html";
+        }
 
-        document.getElementById("loginForm").onsubmit = function (e) {
+        // a button for each player who has played here before
+        let users = getUsers();
+        let box = document.getElementById("players");
+        if (users.length > 0) {
+            box.innerHTML = '<p class="switch">Or continue as</p>';
+        }
+        for (let u of users) {
+            let btn = document.createElement("button");
+            btn.className = "btn btn-outline press";
+            btn.textContent = u.name;
+            btn.onclick = function () {
+                play(u.username);
+            };
+            box.appendChild(btn);
+        }
+
+        document.getElementById("nameForm").onsubmit = function (e) {
             e.preventDefault();
 
-            let username = document.getElementById("username").value.trim();
-            let password = document.getElementById("password").value;
+            let name = document.getElementById("name").value.trim();
+            if (name == "") {
+                document.getElementById("message").textContent = "Please type your name.";
+                return;
+            }
 
-            let users = getUsers();
+            // the same name on the same device is the same player
+            let username = name.toLowerCase();
             for (let u of users) {
-                if (u.username == username && u.password == password) {
-                    localStorage.setItem("currentUser", username);
-                    window.location.href = "dashboard.html";
+                if (u.username == username) {
+                    play(username);
                     return;
                 }
             }
 
-            document.getElementById("message").textContent = "Wrong username or password.";
+            // a new player
+            users.push({
+                name: name,
+                username: username,
+                games: [],
+                quizzes: []
+            });
+            saveUsers(users);
+            play(username);
         };
     </script>
 </body>

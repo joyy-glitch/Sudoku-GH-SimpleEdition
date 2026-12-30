@@ -25,6 +25,7 @@
                     <div class="muted" style="margin-top: 6px">Tap a card to read what the symbol means.</div>
                 </div>
                 <div class="topbar-right">
+                    <select id="culturePicker" class="culture-pick" aria-label="Choose culture"></select>
                     <div style="min-width: 220px">
                         <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700">
                             <span class="muted" id="collectText"></span>
@@ -50,17 +51,19 @@
 
         let level = getCurrentLevel(user);
         let unlocked = getUnlockedSymbols(user);
+        let pageSymbols = cultureSymbols();   // only this culture's symbols on this page
+        document.querySelector("h1").textContent = cultures[getCulture()] + " symbols";
         let filter = 0;      // 0 means all levels
         let openCard = -1;   // which card is flipped
 
         // progress bar at the top
         let colours = ["c1", "c2", "c3"];
         let bar = "";
-        for (let i = 0; i < symbols.length; i++) {
+        for (let i = 0; i < pageSymbols.length; i++) {
             bar += (i < unlocked.length) ? '<div class="' + colours[i % 3] + '"></div>' : "<div></div>";
         }
         document.getElementById("collectBar").innerHTML = bar;
-        document.getElementById("collectText").textContent = unlocked.length + " of " + symbols.length + " collected";
+        document.getElementById("collectText").textContent = unlocked.length + " of " + pageSymbols.length + " collected";
 
         function drawFilters() {
             let names = ["All", "Level 1", "Level 2", "Level 3"];
@@ -83,8 +86,8 @@
             let grid = document.getElementById("symbolGrid");
             grid.innerHTML = "";
 
-            for (let i = 0; i < symbols.length; i++) {
-                let s = symbols[i];
+            for (let i = 0; i < pageSymbols.length; i++) {
+                let s = pageSymbols[i];
                 if (filter != 0 && s.level != filter) {
                     continue;
                 }

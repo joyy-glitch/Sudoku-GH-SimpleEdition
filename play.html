@@ -24,6 +24,8 @@
                     <div class="muted" id="subtitle"></div>
                 </div>
                 <div class="topbar-right">
+                    <select id="culturePicker" class="culture-pick" aria-label="Choose culture"></select>
+                    <button class="icon-btn press" id="soundBtn" aria-label="Sound on or off"></button>
                     <button class="icon-btn press" onclick="toggleTheme()" aria-label="Switch light or dark mode">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
                     </button>
@@ -38,6 +40,9 @@
                         <div><span class="muted">Mistakes</span><b id="mistakesText">0/3</b></div>
                         <div><span class="muted">Time</span><b id="timeText">00:00</b></div>
                     </div>
+
+                    <!-- a strip of kente is woven in for every finished row, column and box -->
+                    <div class="weave" id="weave"></div>
 
                     <div class="board" id="board"></div>
                 </div>
@@ -63,8 +68,13 @@
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg>
                             Numbers
                         </button>
+                        <button class="tool" id="notesBtn">
+                            <span class="badge off" id="notesBadge">OFF</span>
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>
+                            Notes
+                        </button>
                         <button class="tool" id="hintBtn">
-                            <span class="badge" id="hintBadge">1</span>
+                            <span class="badge" id="hintBadge">3</span>
                             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>
                             Hint
                         </button>
@@ -100,6 +110,17 @@
                 <button class="btn btn-outline" id="endAgain">New puzzle</button>
                 <a class="btn btn-primary" id="endLink" href="quiz.html">Take the quiz</a>
             </div>
+        </div>
+    </div>
+
+    <!-- pop-up for hints: answer a symbol question to earn the hint -->
+    <div class="overlay" id="hintOverlay">
+        <div class="card modal hint-modal">
+            <div class="label">Answer right to earn your hint · Which symbol means</div>
+            <h2 id="hintQuestion"></h2>
+            <div class="options" id="hintOptions"></div>
+            <div class="feedback" id="hintFeedback"></div>
+            <button class="btn btn-outline press" id="hintClose" style="width: 100%; margin-top: 14px">Back to puzzle</button>
         </div>
     </div>
 
