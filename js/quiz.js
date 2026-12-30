@@ -96,7 +96,9 @@ function finishQuiz() {
         total: questions.length,
         date: new Date().toISOString()
     });
+    addCowries(user, score * 2);   // 2 cowries for every right answer
     updateUser(user);
+    document.getElementById("resultCowries").textContent = "+" + (score * 2) + " cowries";
 
     let titles = ["Keep practising!", "Good start!", "Nice work!", "Great job!", "Ayekoo!"];
     let percent = score / questions.length;

@@ -109,6 +109,12 @@ if (localStorage.getItem("theme") == "light") {
     document.documentElement.classList.add("light");
 }
 
+// the board theme the player picked on the Treasure page (e.g. "ocean")
+let themePlayer = getCurrentUser();
+if (themePlayer != null && themePlayer.theme) {
+    document.documentElement.classList.add("theme-" + themePlayer.theme);
+}
+
 // toggleTheme: switches between light and dark mode and remembers the choice
 
 
@@ -155,6 +161,8 @@ let icons = {
     logout: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>',
     moon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
     lock: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></svg>',
+    treasure: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9C10 5 6 4.5 6 7s4 2 6 2zm0 0c2-4 6-4.5 6-2s-4 2-6 2z"/></svg>',
+    cowrie: '<svg width="18" height="18" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7" ry="9.5" fill="#F3E3C3" stroke="#B08A4E" stroke-width="1.5"/><path d="M12 5v14" stroke="#7A5A2E" stroke-width="2" stroke-linecap="round"/><path d="M10 8H9M10 11H8.8M10 14H9M14 8h1M14 11h1.2M14 14h1" stroke="#7A5A2E" stroke-width="1.2" stroke-linecap="round"/></svg>',
     trophy: '<svg width="34" height="34" viewBox="0 0 24 24" fill="#F5B83D"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3V3z"/></svg>',
     flame: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4.5 6 6 6 11.5a6 6 0 0 1-12 0c0-3 1.8-4.3 2.4-6 1.2 1.8 2.4 2.4 3.6 2.4C10.8 6.4 12 4.6 12 2z"/></svg>',
     undo: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
@@ -178,6 +186,7 @@ function drawNav(active) {
         { id: "play", label: "Play", href: "play.html" },
         { id: "symbols", label: "Symbols", href: "learn.html" },
         { id: "quiz", label: "Quiz", href: "quiz.html" },
+        { id: "treasure", label: "Treasure", href: "treasure.html" },
         { id: "rules", label: "Rules", href: "rules.html" }
     ];
 
@@ -339,6 +348,18 @@ function useSavers(user) {
         user.savers -= missed.length;
         updateUser(user);
     }
+}
+
+// ---------- cowries (the game's money) ----------
+
+// getCowries: how many cowries the player has (new players start with 20)
+function getCowries(user) {
+    return (user.cowries == undefined) ? 20 : user.cowries;
+}
+
+// addCowries: gives the player cowries (or takes them away if n is negative). Remember to call updateUser after
+function addCowries(user, n) {
+    user.cowries = getCowries(user) + n;
 }
 
 // formatTime: shows seconds as mm:ss, e.g. 75 becomes "01:15"

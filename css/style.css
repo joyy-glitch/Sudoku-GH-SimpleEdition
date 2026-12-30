@@ -2164,3 +2164,218 @@ html.no-images .notes .sym-alt {
 .times td {
     font-weight: 800;
 }
+
+/* ---------- cowries ---------- */
+.cowrie-chip {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.topbar-right {
+    flex-wrap: wrap;
+}
+
+/* ---------- Treasure page ---------- */
+.treasure-grid {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 900px;
+}
+
+.mystery-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+/* the picture: 12×12 pixels with 6×6 tiles on top */
+.mystery {
+    position: relative;
+    width: min(100%, 300px);
+    aspect-ratio: 1;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 3px solid var(--line);
+}
+
+.pixels {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    image-rendering: pixelated;
+}
+
+.tiles {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+}
+
+.tile {
+    border: 1px solid var(--bg);
+    background: linear-gradient(145deg, #7C3AED, #4C1D95);
+    color: rgba(255, 255, 255, 0.55);
+    font-weight: 800;
+    font-size: 16px;
+    padding: 0;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.tile:hover {
+    background: linear-gradient(145deg, #8B5CF6, #5B21B6);
+}
+
+/* an uncovered tile fades away so the picture shows through */
+.tile.open {
+    opacity: 0;
+    transform: scale(0.6);
+    pointer-events: none;
+}
+
+.mystery-side {
+    flex: 1;
+    min-width: 240px;
+}
+
+.mystery-side h2 {
+    font-size: 26px;
+}
+
+.guesses {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.guess {
+    height: 46px;
+    font-size: 15px;
+}
+
+.guess.wrong-guess {
+    opacity: 0.35;
+    text-decoration: line-through;
+}
+
+.guess.right-guess {
+    border-color: var(--right);
+    background: var(--right-bg);
+    color: var(--right);
+    opacity: 1;
+}
+
+/* board themes */
+.themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.theme-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--soft);
+}
+
+.theme-card .btn {
+    width: 100%;
+    height: 40px;
+    font-size: 14px;
+}
+
+.theme-preview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 84px;
+    height: 84px;
+    border: 3px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.theme-preview span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cell);
+    border: 1px solid var(--thin);
+}
+
+.theme-preview .zone {
+    background: var(--zone);
+}
+
+.theme-preview .pick {
+    background: var(--pick);
+}
+
+.theme-preview i {
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--mine);
+}
+
+/* ---------- board themes ----------
+   Each theme changes the board and symbol colours. The first block is dark mode,
+   the second is light mode. (.theme-purple is the normal look, used for its preview.) */
+.theme-purple {
+    --line: #5B4A8F; --thin: #2C2350; --cell: #140E28; --zone: #1E1638; --same: #2A2052; --pick: #3B2A72;
+    --mine: #C4B5FD; --given: #E7E1FA; --sym: #F5B83D;
+    --sym-glow: drop-shadow(0 0 10px rgba(245, 184, 61, 0.55));
+}
+html.light .theme-purple, html.light.theme-purple {
+    --line: #2E2450; --thin: #D6CCEF; --cell: #FFFFFF; --zone: #EFEAFB; --same: #E2D8FA; --pick: #CFC0F7;
+    --mine: #6D3FE0; --given: #1D1534; --sym: #6D3FE0;
+}
+
+.theme-kente {
+    --line: #C9A227; --thin: #3A2E12; --cell: #17120A; --zone: #241B0D; --same: #3A2A10; --pick: #5A3F12;
+    --mine: #F5B83D; --given: #FFF3D6; --sym: #F5B83D;
+    --sym-glow: drop-shadow(0 0 10px rgba(245, 184, 61, 0.55));
+}
+html.light .theme-kente, html.light.theme-kente {
+    --line: #7A5A10; --thin: #EFE2BD; --cell: #FFFDF6; --zone: #FDF3D9; --same: #F8E6B5; --pick: #F2D27F;
+    --mine: #B7791F; --given: #2A1D05; --sym: #B7791F;
+}
+
+.theme-ocean {
+    --line: #2B6CB0; --thin: #12304D; --cell: #0A1A2B; --zone: #0F2640; --same: #153457; --pick: #1D4A7A;
+    --mine: #74C0FC; --given: #E7F5FF; --sym: #4DABF7;
+    --sym-glow: drop-shadow(0 0 10px rgba(77, 171, 247, 0.55));
+}
+html.light .theme-ocean, html.light.theme-ocean {
+    --line: #1C4E80; --thin: #CFE3F5; --cell: #FFFFFF; --zone: #E7F3FF; --same: #D0E8FF; --pick: #A5D0FA;
+    --mine: #1971C2; --given: #0B2440; --sym: #1971C2;
+}
+
+.theme-forest {
+    --line: #2F7D4A; --thin: #15301F; --cell: #0B1A10; --zone: #112617; --same: #17361F; --pick: #1F4D2C;
+    --mine: #8CE99A; --given: #EBFBEE; --sym: #69DB7C;
+    --sym-glow: drop-shadow(0 0 10px rgba(105, 219, 124, 0.5));
+}
+html.light .theme-forest, html.light.theme-forest {
+    --line: #1F5C35; --thin: #D3ECD9; --cell: #FFFFFF; --zone: #EBF8EE; --same: #D3F0DA; --pick: #A9E0B6;
+    --mine: #2B8A3E; --given: #0D2B16; --sym: #2B8A3E;
+}
+
+.theme-sunset {
+    --line: #C2410C; --thin: #3A1A12; --cell: #1C0D0B; --zone: #2A1410; --same: #3D1B14; --pick: #5C2618;
+    --mine: #FFA94D; --given: #FFF4E6; --sym: #FF922B;
+    --sym-glow: drop-shadow(0 0 10px rgba(255, 146, 43, 0.55));
+}
+html.light .theme-sunset, html.light.theme-sunset {
+    --line: #9A3412; --thin: #F7D9C9; --cell: #FFFFFF; --zone: #FFF1E8; --same: #FFE0CC; --pick: #FFC29E;
+    --mine: #D9480F; --given: #3A1408; --sym: #E8590C;
+}

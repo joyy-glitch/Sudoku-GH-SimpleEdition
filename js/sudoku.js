@@ -26,7 +26,8 @@ let hintsLeft = 3;     // each hint needs a right answer to a symbol question
 let hintsUsed = 0;
 let hintAnswered = false;
 let moveHistory = [];  // every move, so it can be undone
-let scoredCells = [];  // cells that already gave points, so undo can't be used to farm points
+let scoredCells = [];
+let cowriesEarned = 0;   // 1 cowrie for every square filled correctly  // cells that already gave points, so undo can't be used to farm points
 
 // notes: small symbols you can pencil into a square while you think
 let notes = [];
@@ -456,6 +457,7 @@ function placeSymbol(n) {
             if (!scoredCells.includes(key)) {
                 scoredCells.push(key);
                 score += 10;
+                cowriesEarned++;
             }
             clearNotes(r, c, n);
             sound = "right";
@@ -796,7 +798,11 @@ function checkWin() {
 function gameOver() {
     finished = true;
     clearInterval(timer);
-    showEnd("Out of mistakes", "Every master was once a beginner. Try again.", "Read the rules", "rules.html");
+    // you still keep the cowries for the squares you got right
+    let user = getCurrentUser();
+    addCowries(user, cowriesEarned);
+    updateUser(user);
+    showEnd("Out of mistakes", "Every master was once a beginner. You still earned " + cowriesEarned + (cowriesEarned == 1 ? " cowrie" : " cowries") + ". Try again.", "Read the rules", "rules.html");
 }
 
 // save the finished puzzle to the player's progress
@@ -816,7 +822,15 @@ function saveGame() {
     });
     updateUser(user);
 
-    let text = "Solved in " + formatTime(seconds) + " with " + score + " points.";
+    // cowries: 1 per correct square, plus a bonus for winning (bigger grids give more)
+    let bonus = { 4: 5, 6: 10, 9: 20 }[size];
+    if (dailyNumber > 0) {
+        bonus += 10;
+    }
+    addCowries(user, cowriesEarned + bonus);
+    updateUser(user);
+
+    let text = "Solved in " + formatTime(seconds) + " with " + score + " points. +" + (cowriesEarned + bonus) + " cowries.";
     let title = "Ayekoo!";
 
     // every 7 days in a row earns a streak saver (you can hold 2)
@@ -907,6 +921,7 @@ function startGame(newLevel, newDifficulty) {
     maxMistakes = mistakeLimits[size];
     hintsLeft = 3;
     hintsUsed = 0;
+    cowriesEarned = 0;
     notesMode = false;
     moveHistory = [];
     scoredCells = [];
