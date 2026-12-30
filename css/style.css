@@ -34,7 +34,7 @@
     --sym: #F5B83D;
     --sym-glow: drop-shadow(0 0 10px rgba(245, 184, 61, 0.55));
     --given: #E7E1FA;
-    --mine: #C4B5FD;
+    --mine: #F5B83D;
     --line: #5B4A8F;
     --thin: #2C2350;
     --cell: #140E28;
@@ -944,7 +944,7 @@ html.no-images .sym-alt {
 }
 
 .key.done {
-    opacity: 0.35;
+    opacity: 0.5;
     cursor: not-allowed;
 }
 
@@ -2332,7 +2332,7 @@ html.no-images .notes .sym-alt {
    the second is light mode. (.theme-purple is the normal look, used for its preview.) */
 .theme-purple {
     --line: #5B4A8F; --thin: #2C2350; --cell: #140E28; --zone: #1E1638; --same: #2A2052; --pick: #3B2A72;
-    --mine: #C4B5FD; --given: #E7E1FA; --sym: #F5B83D;
+    --mine: #F5B83D; --given: #E7E1FA; --sym: #F5B83D;
     --sym-glow: drop-shadow(0 0 10px rgba(245, 184, 61, 0.55));
 }
 html.light .theme-purple, html.light.theme-purple {
@@ -2378,4 +2378,30 @@ html.light .theme-forest, html.light.theme-forest {
 html.light .theme-sunset, html.light.theme-sunset {
     --line: #9A3412; --thin: #F7D9C9; --cell: #FFFFFF; --zone: #FFF1E8; --same: #FFE0CC; --pick: #FFC29E;
     --mine: #D9480F; --given: #3A1408; --sym: #E8590C;
+}
+
+/* ---------- calmer colours ----------
+   Your own symbols are gold, the symbol card is quieter, and faint things are easier to see. */
+
+/* the "This symbol means" card: quieter, so the board is the main thing on the play page */
+.info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--sym);
+    color: var(--text);
+}
+
+.info-card .label,
+.info-card p {
+    color: var(--muted);
+}
+
+/* empty kente slots are easier to see */
+.weave span {
+    background: var(--thin);
+}
+
+/* the 3 home cards fit side by side on a laptop (no empty gap) */
+.promo-row {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
