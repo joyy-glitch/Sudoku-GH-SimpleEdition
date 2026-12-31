@@ -2405,3 +2405,262 @@ html.light .theme-sunset, html.light.theme-sunset {
 .promo-row {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
+
+/* ---------- welcome header on the home page ---------- */
+.hello {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.hello-sub {
+    margin-top: 6px;
+    font-weight: 600;
+}
+
+/* the greeting word is gold, and its letters bounce in */
+.greet-word {
+    color: #F5B83D;
+}
+
+html.light .greet-word {
+    color: #B7791F;
+}
+
+.greet-word span {
+    display: inline-block;
+    white-space: pre;
+    animation: letterIn 0.5s ease both;
+}
+
+@keyframes letterIn {
+    0% { opacity: 0; transform: translateY(-18px); }
+    60% { opacity: 1; transform: translateY(4px); }
+    100% { transform: translateY(0); }
+}
+
+/* round avatar with the player's first letter and a slowly turning purple-to-gold ring */
+.avatar {
+    position: relative;
+    isolation: isolate;
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-weight: 800;
+    font-size: 26px;
+    color: #FFFFFF;
+}
+
+/* the purple circle sits on top of the turning ring, so only the ring's edge shows */
+.avatar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #7C3AED, #4C1D95);
+}
+
+.avatar::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    z-index: -1;
+    border-radius: 50%;
+    background: conic-gradient(#F5B83D, #8B5CF6, #4C1D95, #8B5CF6, #F5B83D);
+    animation: spin 14s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.avatar.small {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+}
+
+.avatar.small::before {
+    inset: -3px;
+}
+
+/* ---------- sidebar ---------- */
+
+/* a thin gold line down the edge that fades out at the top and bottom */
+.sidebar {
+    position: relative;
+}
+
+.sidebar::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: -1px;
+    width: 2px;
+    height: 100%;
+    background: linear-gradient(180deg, transparent, rgba(245, 184, 61, 0.55) 30%, rgba(245, 184, 61, 0.55) 70%, transparent);
+}
+
+/* a gold marker next to the page you're on */
+.nav-link.active {
+    position: relative;
+}
+
+.nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: -18px;
+    top: 10px;
+    bottom: 10px;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: #F5B83D;
+}
+
+.nav-link.active svg {
+    color: #F5B83D;
+}
+
+html.light .nav-link.active svg {
+    color: #B7791F;
+}
+
+/* the player's card at the bottom */
+.player-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 6px;
+    border-radius: 16px;
+    background: var(--soft);
+}
+
+.player-card b {
+    display: block;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+}
+
+.player-card small {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ---------- movement on the home page ---------- */
+
+/* cards rise in one after another when the page opens */
+.home-left > *,
+.home-right > *,
+.promo-row > .promo {
+    animation: riseIn 0.5s ease both;
+}
+
+.home-left > *:nth-child(2),
+.home-right > *:nth-child(2),
+.promo-row > .promo:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.home-left > *:nth-child(3),
+.home-right > *:nth-child(3),
+.promo-row > .promo:nth-child(3) {
+    animation-delay: 0.16s;
+}
+
+.home-right > *:nth-child(4) {
+    animation-delay: 0.24s;
+}
+
+@keyframes riseIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* today's symbol gently floats */
+.promo.purple .sym {
+    animation: bob 3.2s ease-in-out infinite;
+}
+
+@keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+/* the streak flame flickers */
+.chip.flame svg {
+    transform-origin: bottom center;
+    animation: flicker 1.4s ease-in-out infinite;
+}
+
+@keyframes flicker {
+    0%, 100% { transform: scale(1) rotate(-4deg); }
+    50% { transform: scale(1.15) rotate(4deg); }
+}
+
+/* a shine sweeps across the daily puzzle button now and then */
+.home-right .btn-gold {
+    position: relative;
+    overflow: hidden;
+}
+
+.home-right .btn-gold::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -80px;
+    width: 60px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+    transform: skewX(-20deg);
+    animation: shine 4s ease-in-out infinite;
+}
+
+@keyframes shine {
+    0%, 60% { left: -80px; }
+    100% { left: 110%; }
+}
+
+/* the symbols collected bar fills up */
+.collect-bar div[class] {
+    transform-origin: left;
+    animation: growIn 0.4s ease both;
+}
+
+@keyframes growIn {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+@media (max-width: 800px) {
+    .avatar {
+        width: 46px;
+        height: 46px;
+        font-size: 20px;
+    }
+}
+
+/* no movement for people who turn off animations */
+@media (prefers-reduced-motion: reduce) {
+    .avatar::before,
+    .greet-word span,
+    .home-left > *,
+    .home-right > *,
+    .promo-row > .promo,
+    .promo.purple .sym,
+    .chip.flame svg,
+    .home-right .btn-gold::after,
+    .collect-bar div[class] {
+        animation: none;
+    }
+}

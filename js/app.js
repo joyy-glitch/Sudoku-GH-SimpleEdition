@@ -199,12 +199,25 @@ function drawNav(active) {
         tabs += '<a class="tab' + on + '" href="' + p.href + '">' + icons[p.id] + p.label + '</a>';
     }
 
-    side += '<div class="side-bottom">' +
-        '<a class="nav-link" href="#" onclick="toggleTheme(); return false;">' + icons.moon + 'Light / dark</a>' +
+    // the player's card at the bottom of the sidebar
+    let player = getCurrentUser();
+    side += '<div class="side-bottom">';
+    if (player != null) {
+        let lvl = getCurrentLevel(player);
+        let lvlText = (lvl > maxLevel) ? "All levels done" : "Level " + lvl;
+        side += '<div class="player-card"><div class="avatar small" id="sideAvatar"></div>' +
+            '<div><b id="sideName"></b><small>' + lvlText + ' · ' + getCowries(player) + ' cowries</small></div></div>';
+    }
+    side += '<a class="nav-link" href="#" onclick="toggleTheme(); return false;">' + icons.moon + 'Light / dark</a>' +
         '<a class="nav-link" href="#" onclick="logout(); return false;">' + icons.logout + 'Switch player</a>' +
         '</div>';
 
     document.getElementById("sidebar").innerHTML = side;
+    if (player != null) {
+        // names are set with textContent so any symbols in a name show as plain text
+        document.getElementById("sideName").textContent = player.name;
+        document.getElementById("sideAvatar").textContent = player.name[0].toUpperCase();
+    }
     document.getElementById("tabbar").innerHTML = tabs;
 
     // on phones the sidebar is hidden, so show the logo at the top of the page

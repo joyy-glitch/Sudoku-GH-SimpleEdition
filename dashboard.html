@@ -19,9 +19,12 @@
             <div class="halo"></div>
 
             <div class="topbar">
-                <div>
-                    <div class="muted" style="font-weight: 700" id="greeting"></div>
-                    <h1 id="welcome"></h1>
+                <div class="hello">
+                    <div class="avatar" id="avatar"></div>
+                    <div>
+                        <h1><span class="greet-word" id="greetWord"></span>, <span id="welcome"></span>!</h1>
+                        <div class="muted hello-sub" id="greetSub"></div>
+                    </div>
                 </div>
                 <div class="topbar-right">
                     <a class="chip cowrie-chip" href="treasure.html" id="cowrieChip"></a>
@@ -119,11 +122,19 @@
         let level = getCurrentLevel(user);
         let unlocked = getUnlockedSymbols(user);
 
-        document.getElementById("welcome").textContent = user.name;
-
-        // "welcome" in a random Ghanaian language
+        // greeting: "welcome" in a random Ghanaian language, then the player's first name
         let g = randomGreeting();
-        document.getElementById("greeting").textContent = g.word + "! · “Welcome” in " + g.language;
+        let letters = "";
+        for (let i = 0; i < g.word.length; i++) {
+            // each letter bounces in a little after the one before
+            letters += '<span style="animation-delay: ' + (i * 60) + 'ms">' + g.word[i] + '</span>';
+        }
+        document.getElementById("greetWord").innerHTML = letters;
+        document.getElementById("welcome").textContent = user.name.split(" ")[0];
+        document.getElementById("avatar").textContent = user.name[0].toUpperCase();
+
+        let shownLevel = Math.min(level, maxLevel);
+        document.getElementById("greetSub").textContent = g.word + " means welcome in " + g.language + " · Level " + shownLevel + " · " + cultures[getLevelCulture(shownLevel)].name + " chapter";
         // cowries the player has (tap to spend them on the Treasure page)
         document.getElementById("cowrieChip").innerHTML = icons.cowrie + getCowries(user);
 
@@ -182,7 +193,7 @@
         let bar = "";
         for (let i = 0; i < symbols.length; i++) {
             if (i < unlocked.length) {
-                bar += '<div class="' + colours[i % 3] + '"></div>';
+                bar += '<div class="' + colours[i % 3] + '" style="animation-delay: ' + (300 + i * 50) + 'ms"></div>';
             } else {
                 bar += "<div></div>";
             }
